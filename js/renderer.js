@@ -156,10 +156,11 @@ class Renderer {
   // ================================================================
   // 绘制所有杯子（增强版：波浪、发光、玻璃质感）
   // ================================================================
-  drawTubes(tubes, layouts, selectedTube, selectAnimProgress, pourAnim) {
+  drawTubes(tubes, layouts, selectedTube, selectAnimProgress, pourAnim, capacity) {
     const ctx = this.ctx;
     const D = this.DESIGN;
     const now = Date.now();
+    const cap = capacity || 4;  // 每杯容量
 
     layouts.forEach(layout => {
       const tube = tubes[layout.index];
@@ -177,11 +178,10 @@ class Renderer {
 
       const wall = D.tubeWall * scale;
       const radius = D.tubeRadius * scale;
-      const waterH = D.waterUnit * scale;
       const inset = D.waterInset * scale;
 
-      // 判断是否完成（4个同色）
-      const isCompleted = tube.length === 4 && tube.every(c => c === tube[0]);
+      // 判断是否完成（cap个同色）
+      const isCompleted = tube.length === cap && tube.every(c => c === tube[0]);
 
       // —— 完成杯子发光效果 ——
       if (isCompleted) {
@@ -239,6 +239,8 @@ class Renderer {
       ctx.restore();
 
       // —— 绘制杯内的水（增强版：渐变、波浪）——
+      // 根据容量动态计算水块高度
+      const waterH = (D.tubeHeight * scale - wall * 2) / cap;
       tube.forEach((color, index) => {
         const colorValue = color.startsWith('#') ? color : (this.COLOR_MAP[color] || '#FFF');
         const waterY = ty + th - (index + 1) * waterH;

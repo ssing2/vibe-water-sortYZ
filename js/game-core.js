@@ -19,6 +19,7 @@ class WaterSortGame {
     // -------------------- 游戏状态 --------------------
     this.currentLevel = 0;
     this.tubes = [];
+    this.capacity = 4;  // 当前关卡杯子容量（每杯最多几滴水）
     this.selectedTube = -1;
     this.moves = 0;
     this.gameWon = false;
@@ -95,6 +96,7 @@ class WaterSortGame {
     if (levelIndex < 0) levelIndex = 0;
     const level = this.LEVELS[levelIndex];
     this.currentLevel = levelIndex;
+    this.capacity = level.capacity || 4;  // 读取关卡容量，默认4
     this.tubes = level.tubes.map(tube => [...tube]);
     this.selectedTube = -1;
     this.moves = 0;
@@ -305,7 +307,7 @@ class WaterSortGame {
     const toTube = this.tubes[toIndex];
 
     if (fromTube.length === 0) { this.selectedTube = -1; this.selectAnimProgress = 0; return; }
-    if (toTube.length >= 4) { this.selectedTube = -1; this.selectAnimProgress = 0; return; }
+    if (toTube.length >= this.capacity) { this.selectedTube = -1; this.selectAnimProgress = 0; return; }
 
     const topColor = fromTube[fromTube.length - 1];
     if (toTube.length > 0 && toTube[toTube.length - 1] !== topColor) {
@@ -324,7 +326,7 @@ class WaterSortGame {
       else break;
     }
 
-    const space = 4 - toTube.length;
+    const space = this.capacity - toTube.length;
     const actual = Math.min(pourCount, space);
 
     // 开始倒水动画
@@ -363,7 +365,7 @@ class WaterSortGame {
     const toTube = this.tubes[toIndex];
 
     if (fromTube.length === 0) return false;
-    if (toTube.length >= 4) return false;
+    if (toTube.length >= this.capacity) return false;
 
     const topColor = fromTube[fromTube.length - 1];
     if (toTube.length > 0 && toTube[toTube.length - 1] !== topColor) return false;
@@ -376,7 +378,7 @@ class WaterSortGame {
       else break;
     }
 
-    const space = 4 - toTube.length;
+    const space = this.capacity - toTube.length;
     const actual = Math.min(pourCount, space);
 
     for (let i = 0; i < actual; i++) {
@@ -404,7 +406,7 @@ class WaterSortGame {
   checkWinCondition() {
     const won = this.tubes.every(tube => {
       if (tube.length === 0) return true;
-      if (tube.length === 4 && tube.every(c => c === tube[0])) return true;
+      if (tube.length === this.capacity && tube.every(c => c === tube[0])) return true;
       return false;
     });
     if (won) {
@@ -486,7 +488,8 @@ class WaterSortGame {
     r.drawTubes(
       this.tubes, layouts, this.selectedTube,
       this.selectAnimProgress,
-      this.pourAnim
+      this.pourAnim,
+      this.capacity
     );
 
     // 4. 底部操作栏

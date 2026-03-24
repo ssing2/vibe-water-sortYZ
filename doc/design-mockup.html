@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水排序杯子 — 高保真设计稿</title>
+<style>
+  /* ========== 全局基础 ========== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    /* 设计 Token */
+    --bg-primary: #1a1a2e;
+    --bg-secondary: #16213e;
+    --bg-card: #0f3460;
+    --surface: rgba(255,255,255,0.04);
+    --text-primary: #e8e8e8;
+    --text-secondary: #8899aa;
+    --text-accent: #ffd369;
+    --border-tube: rgba(255,255,255,0.35);
+    --border-tube-highlight: rgba(255,255,255,0.7);
+
+    /* 水的颜色 */
+    --water-red: #ff4757;
+    --water-blue: #3742fa;
+    --water-green: #2ed573;
+    --water-yellow: #ffa502;
+    --water-purple: #a55eea;
+    --water-pink: #ff6b81;
+    --water-cyan: #1e90ff;
+    --water-orange: #ff7f50;
+
+    /* 尺寸 */
+    --phone-width: 375px;
+    --phone-height: 812px;
+    --tube-width: 56px;
+    --tube-height: 200px;
+    --water-unit: 44px;
+    --tube-gap: 24px;
+    --tube-wall: 3px;
+    --tube-radius: 12px;
+  }
+
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+    background: #0d0d1a;
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 64px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, var(--text-accent), #ff6b6b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-bottom: 40px;
+  }
+
+  /* ========== 设计稿网格 ========== */
+  .design-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 40px;
+    max-width: 1400px;
+    width: 100%;
+  }
+
+  /* ========== 单个状态卡片 ========== */
+  .state-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .state-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-accent);
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+
+  .state-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    text-align: center;
+    max-width: 320px;
+    line-height: 1.6;
+  }
+
+  /* ========== 手机模拟框 ========== */
+  .phone-frame {
+    width: var(--phone-width);
+    height: var(--phone-height);
+    background: var(--bg-primary);
+    border-radius: 44px;
+    border: 3px solid #333;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.05),
+      0 30px 80px rgba(0,0,0,0.6),
+      inset 0 0 30px rgba(0,0,0,0.3);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 状态栏 */
+  .status-bar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    font-size: 12px;
+    color: var(--text-primary);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .status-bar .time { font-size: 14px; }
+  /* (icons styled below with SVG rules) */
+
+  /* 灵动岛 */
+  .dynamic-island {
+    width: 120px;
+    height: 34px;
+    background: #000;
+    border-radius: 20px;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+
+  /* ========== 游戏区域 ========== */
+  .game-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    position: relative;
+  }
+
+  /* 顶部信息栏 */
+  .game-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 8px;
+    margin-bottom: 30px;
+  }
+
+  .game-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .level-badge {
+    background: rgba(255,255,255,0.1);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    color: var(--text-accent);
+    font-weight: 600;
+  }
+
+  .moves-count {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* ========== 杯子容器 ========== */
+  .tubes-container {
+    display: flex;
+    gap: var(--tube-gap);
+    align-items: flex-end;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  /* ========== 单个杯子 ========== */
+  .tube-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1);
+    cursor: pointer;
+  }
+
+  .tube-wrapper.selected {
+    transform: translateY(-18px);
+  }
+
+  /* 选中指示箭头 */
+  .select-indicator {
+    width: 0;
+    height: 0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 10px solid var(--text-accent);
+    margin-bottom: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .tube-wrapper.selected .select-indicator {
+    opacity: 1;
+  }
+
+  .tube {
+    width: var(--tube-width);
+    height: var(--tube-height);
+    border: var(--tube-wall) solid var(--border-tube);
+    border-top: none;
+    border-radius: 0 0 var(--tube-radius) var(--tube-radius);
+    display: flex;
+    flex-direction: column-reverse;
+    overflow: hidden;
+    position: relative;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .tube-wrapper.selected .tube {
+    border-color: var(--border-tube-highlight);
+    box-shadow: 0 0 12px rgba(255,213,105,0.25);
+  }
+
+  /* 杯口高光 */
+  .tube::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -6px;
+    right: -6px;
+    height: 4px;
+    background: var(--border-tube);
+    border-radius: 4px;
+  }
+
+  .tube-wrapper.selected .tube::before {
+    background: var(--border-tube-highlight);
+  }
+
+  /* 单格水 */
+  .water-unit {
+    width: 100%;
+    height: var(--water-unit);
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .water-unit::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 0 0 4px 4px;
+  }
+
+  /* 水的颜色 */
+  .water-red    { background: var(--water-red); }
+  .water-blue   { background: var(--water-blue); }
+  .water-green  { background: var(--water-green); }
+  .water-yellow { background: var(--water-yellow); }
+  .water-purple { background: var(--water-purple); }
+  .water-pink   { background: var(--water-pink); }
+  .water-cyan   { background: var(--water-cyan); }
+  .water-orange { background: var(--water-orange); }
+
+  /* ========== 底部操作栏 ========== */
+  .bottom-bar {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    padding: 0 20px 30px;
+    flex-shrink: 0;
+  }
+
+  .action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .action-btn .icon-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    transition: background 0.2s;
+  }
+
+  .action-btn .icon-circle:hover {
+    background: rgba(255,255,255,0.15);
+  }
+
+  .action-btn .icon-circle svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* 状态栏 SVG 图标 */
+  .status-bar .icons { display: flex; gap: 6px; align-items: center; }
+  .status-bar .icons svg { width: 16px; height: 16px; }
+
+  .action-btn .btn-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* ========== 胜利弹窗遮罩 ========== */
+  .win-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    border-radius: 42px;
+  }
+
+  .win-overlay .win-icon {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 16px;
+    animation: bounce 1s ease infinite;
+  }
+
+  .win-overlay .win-icon svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .win-overlay .win-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-accent);
+    margin-bottom: 8px;
+  }
+
+  .win-overlay .win-sub {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 32px;
+  }
+
+  .win-overlay .next-btn {
+    padding: 12px 48px;
+    background: linear-gradient(135deg, var(--text-accent), #ff7f50);
+    color: #1a1a2e;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    border-radius: 28px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255,211,105,0.35);
+    transition: transform 0.15s;
+  }
+
+  .win-overlay .next-btn:hover {
+    transform: scale(1.05);
+  }
+
+  /* ========== 标注系统 ========== */
+  .annotation {
+    position: absolute;
+    font-size: 10px;
+    color: #ff6b6b;
+    border: 1px dashed #ff6b6b;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,107,107,0.08);
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  .annotation-line {
+    position: absolute;
+    border-left: 1px dashed #ff6b6b;
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  /* ========== 设计规范面板 ========== */
+  .spec-panel {
+    max-width: 1400px;
+    width: 100%;
+    margin-top: 60px;
+    padding: 32px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+  }
+
+  .spec-panel h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-accent);
+    margin-bottom: 24px;
+  }
+
+  .spec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+
+  .spec-section h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .color-swatch-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .color-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .color-swatch .swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.1);
+  }
+
+  .color-swatch .label {
+    font-size: 10px;
+    color: var(--text-secondary);
+  }
+
+  .spec-list {
+    list-style: none;
+    font-size: 13px;
+    line-height: 2;
+    color: var(--text-secondary);
+  }
+
+  .spec-list li::before {
+    content: '•';
+    color: var(--text-accent);
+    margin-right: 8px;
+  }
+
+  .spec-list code {
+    background: rgba(255,255,255,0.06);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text-primary);
+  }
+
+  /* ========== 交互流程图 ========== */
+  .flow-section {
+    max-width: 1400px;
+    width: 100%;
+    margin-top: 48px;
+  }
+
+  .flow-section h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-accent);
+    margin-bottom: 20px;
+  }
+
+  .flow-steps {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .flow-step {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 20px;
+    font-size: 13px;
+    color: var(--text-primary);
+    text-align: center;
+    min-width: 120px;
+  }
+
+  .flow-step .step-num {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--text-accent);
+    color: var(--bg-primary);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+
+  .flow-step .step-text {
+    display: block;
+    margin-top: 4px;
+    line-height: 1.5;
+  }
+
+  .flow-arrow {
+    font-size: 18px;
+    color: var(--text-secondary);
+  }
+
+  /* Home指示器 */
+  .home-indicator {
+    width: 134px;
+    height: 5px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 3px;
+    margin: 0 auto 8px;
+  }
+</style>
+</head>
+<body>
+
+<h1>水排序杯子 · 高保真设计稿</h1>
+<p class="subtitle">Water Sort Puzzle — WeChat Mini Game · Phase 1 MVP · 375×812 @2x</p>
+
+<div class="design-grid">
+
+  <!-- ==================== 状态一：初始/空闲 ==================== -->
+  <div class="state-card">
+    <div class="state-label">① 初始状态 / 空闲态</div>
+    <div class="state-desc">进入关卡后的默认画面。杯子静止排列，等待玩家首次点击选择源杯子。</div>
+    <div class="phone-frame">
+      <div class="dynamic-island"></div>
+      <div class="status-bar">
+        <span class="time">10:42</span>
+        <div class="icons">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><rect x="1" y="14" width="4" height="8" rx="1"/><rect x="7" y="10" width="4" height="12" rx="1"/><rect x="13" y="6" width="4" height="16" rx="1"/><rect x="19" y="2" width="4" height="20" rx="1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><path d="M2 16.92A10.97 10.97 0 0 1 12 5a10.97 10.97 0 0 1 10 6.92"/><path d="M6 14.5A6.98 6.98 0 0 1 12 9a6.98 6.98 0 0 1 6 5.5"/><circle cx="12" cy="18" r="2" fill="#e8e8e8"/></svg>
+          <svg viewBox="0 0 28 14" fill="none"><rect x="1" y="1" width="22" height="12" rx="2" stroke="#e8e8e8" stroke-width="1.5"/><rect x="24" y="4" width="2.5" height="6" rx="1" fill="#e8e8e8"/><rect x="2.5" y="2.5" width="16" height="9" rx="1" fill="#e8e8e8"/></svg>
+        </div>
+      </div>
+      <div class="game-area">
+        <div class="game-header">
+          <span class="game-title">水排序</span>
+          <span class="level-badge">第 1 关</span>
+          <span class="moves-count">步数: 0</span>
+        </div>
+        <div class="tubes-container">
+          <!-- 杯子 1：红蓝红蓝 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-red"></div>
+            </div>
+          </div>
+          <!-- 杯子 2：蓝红蓝红 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+            </div>
+          </div>
+          <!-- 杯子 3：空 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="action-btn">
+          <div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div>
+          <span class="btn-label">撤销</span>
+        </div>
+        <div class="action-btn">
+          <div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div>
+          <span class="btn-label">重玩</span>
+        </div>
+        <div class="action-btn">
+          <div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="#e8e8e8"/></svg></div>
+          <span class="btn-label">提示</span>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 状态二：选中源杯子 ==================== -->
+  <div class="state-card">
+    <div class="state-label">② 选中源杯子</div>
+    <div class="state-desc">玩家点击了第一个杯子，杯子上浮 18px 并显示金色箭头指示。<br/>等待玩家选择目标杯子。</div>
+    <div class="phone-frame">
+      <div class="dynamic-island"></div>
+      <div class="status-bar">
+        <span class="time">10:42</span>
+        <div class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><rect x="1" y="14" width="4" height="8" rx="1"/><rect x="7" y="10" width="4" height="12" rx="1"/><rect x="13" y="6" width="4" height="16" rx="1"/><rect x="19" y="2" width="4" height="20" rx="1"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><path d="M2 16.92A10.97 10.97 0 0 1 12 5a10.97 10.97 0 0 1 10 6.92"/><path d="M6 14.5A6.98 6.98 0 0 1 12 9a6.98 6.98 0 0 1 6 5.5"/><circle cx="12" cy="18" r="2" fill="#e8e8e8"/></svg><svg viewBox="0 0 28 14" fill="none"><rect x="1" y="1" width="22" height="12" rx="2" stroke="#e8e8e8" stroke-width="1.5"/><rect x="24" y="4" width="2.5" height="6" rx="1" fill="#e8e8e8"/><rect x="2.5" y="2.5" width="16" height="9" rx="1" fill="#e8e8e8"/></svg></div>
+      </div>
+      <div class="game-area">
+        <div class="game-header">
+          <span class="game-title">水排序</span>
+          <span class="level-badge">第 1 关</span>
+          <span class="moves-count">步数: 0</span>
+        </div>
+        <div class="tubes-container">
+          <!-- 杯子 1：选中态 -->
+          <div class="tube-wrapper selected">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-red"></div>
+            </div>
+          </div>
+          <!-- 杯子 2 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+            </div>
+          </div>
+          <!-- 杯子 3 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div><span class="btn-label">撤销</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div><span class="btn-label">重玩</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="#e8e8e8"/></svg></div><span class="btn-label">提示</span></div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 状态三：倒水后的中间态 ==================== -->
+  <div class="state-card">
+    <div class="state-label">③ 操作中间态</div>
+    <div class="state-desc">玩家已经执行了几步操作，蓝色水开始向第三个杯子聚拢。<br/>步数计数器更新，展示游戏进行中的典型画面。</div>
+    <div class="phone-frame">
+      <div class="dynamic-island"></div>
+      <div class="status-bar">
+        <span class="time">10:43</span>
+        <div class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><rect x="1" y="14" width="4" height="8" rx="1"/><rect x="7" y="10" width="4" height="12" rx="1"/><rect x="13" y="6" width="4" height="16" rx="1"/><rect x="19" y="2" width="4" height="20" rx="1"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><path d="M2 16.92A10.97 10.97 0 0 1 12 5a10.97 10.97 0 0 1 10 6.92"/><path d="M6 14.5A6.98 6.98 0 0 1 12 9a6.98 6.98 0 0 1 6 5.5"/><circle cx="12" cy="18" r="2" fill="#e8e8e8"/></svg><svg viewBox="0 0 28 14" fill="none"><rect x="1" y="1" width="22" height="12" rx="2" stroke="#e8e8e8" stroke-width="1.5"/><rect x="24" y="4" width="2.5" height="6" rx="1" fill="#e8e8e8"/><rect x="2.5" y="2.5" width="16" height="9" rx="1" fill="#e8e8e8"/></svg></div>
+      </div>
+      <div class="game-area">
+        <div class="game-header">
+          <span class="game-title">水排序</span>
+          <span class="level-badge">第 1 关</span>
+          <span class="moves-count">步数: 3</span>
+        </div>
+        <div class="tubes-container">
+          <!-- 杯子 1：红红 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-red"></div>
+            </div>
+          </div>
+          <!-- 杯子 2：蓝红蓝 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+            </div>
+          </div>
+          <!-- 杯子 3：蓝红 -->
+          <div class="tube-wrapper selected">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-blue"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div><span class="btn-label">撤销</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div><span class="btn-label">重玩</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="#e8e8e8"/></svg></div><span class="btn-label">提示</span></div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 状态四：胜利弹窗 ==================== -->
+  <div class="state-card">
+    <div class="state-label">④ 胜利结算</div>
+    <div class="state-desc">所有杯子完成分色。弹出毛玻璃遮罩 + 胜利弹窗，展示步数和"下一关"按钮。</div>
+    <div class="phone-frame">
+      <div class="dynamic-island"></div>
+      <div class="status-bar">
+        <span class="time">10:44</span>
+        <div class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><rect x="1" y="14" width="4" height="8" rx="1"/><rect x="7" y="10" width="4" height="12" rx="1"/><rect x="13" y="6" width="4" height="16" rx="1"/><rect x="19" y="2" width="4" height="20" rx="1"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><path d="M2 16.92A10.97 10.97 0 0 1 12 5a10.97 10.97 0 0 1 10 6.92"/><path d="M6 14.5A6.98 6.98 0 0 1 12 9a6.98 6.98 0 0 1 6 5.5"/><circle cx="12" cy="18" r="2" fill="#e8e8e8"/></svg><svg viewBox="0 0 28 14" fill="none"><rect x="1" y="1" width="22" height="12" rx="2" stroke="#e8e8e8" stroke-width="1.5"/><rect x="24" y="4" width="2.5" height="6" rx="1" fill="#e8e8e8"/><rect x="2.5" y="2.5" width="16" height="9" rx="1" fill="#e8e8e8"/></svg></div>
+      </div>
+      <div class="game-area">
+        <div class="game-header">
+          <span class="game-title">水排序</span>
+          <span class="level-badge">第 1 关</span>
+          <span class="moves-count">步数: 8</span>
+        </div>
+        <div class="tubes-container">
+          <!-- 杯子 1：全红 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-red"></div>
+            </div>
+          </div>
+          <!-- 杯子 2：全蓝 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-blue"></div>
+              <div class="water-unit water-blue"></div>
+            </div>
+          </div>
+          <!-- 杯子 3：空 -->
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div><span class="btn-label">撤销</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div><span class="btn-label">重玩</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="#e8e8e8"/></svg></div><span class="btn-label">提示</span></div>
+      </div>
+      <div class="home-indicator"></div>
+
+      <!-- 胜利弹窗覆盖层 -->
+      <div class="win-overlay">
+        <div class="win-icon"><svg viewBox="0 0 64 64" fill="none"><path d="M32 4l7.5 15.2L56 21.6l-12 11.7 2.8 16.5L32 42.2 17.2 49.8 20 33.3 8 21.6l16.5-2.4L32 4z" fill="#FFD369" stroke="#FFD369" stroke-width="2" stroke-linejoin="round"/></svg></div>
+        <div class="win-title">恭喜过关！</div>
+        <div class="win-sub">仅用 8 步完成排列</div>
+        <button class="next-btn">下一关 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 状态五：多色复杂关卡预览 ==================== -->
+  <div class="state-card">
+    <div class="state-label">⑤ 多色关卡预览（Phase 2）</div>
+    <div class="state-desc">5 种颜色 + 7 个杯子的高难度关卡效果预览。<br/>展示后续多颜色多杯子的可扩展性。</div>
+    <div class="phone-frame">
+      <div class="dynamic-island"></div>
+      <div class="status-bar">
+        <span class="time">10:45</span>
+        <div class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><rect x="1" y="14" width="4" height="8" rx="1"/><rect x="7" y="10" width="4" height="12" rx="1"/><rect x="13" y="6" width="4" height="16" rx="1"/><rect x="19" y="2" width="4" height="20" rx="1"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><path d="M2 16.92A10.97 10.97 0 0 1 12 5a10.97 10.97 0 0 1 10 6.92"/><path d="M6 14.5A6.98 6.98 0 0 1 12 9a6.98 6.98 0 0 1 6 5.5"/><circle cx="12" cy="18" r="2" fill="#e8e8e8"/></svg><svg viewBox="0 0 28 14" fill="none"><rect x="1" y="1" width="22" height="12" rx="2" stroke="#e8e8e8" stroke-width="1.5"/><rect x="24" y="4" width="2.5" height="6" rx="1" fill="#e8e8e8"/><rect x="2.5" y="2.5" width="16" height="9" rx="1" fill="#e8e8e8"/></svg></div>
+      </div>
+      <div class="game-area">
+        <div class="game-header">
+          <span class="game-title">水排序</span>
+          <span class="level-badge">第 20 关</span>
+          <span class="moves-count">步数: 0</span>
+        </div>
+        <div class="tubes-container">
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-green"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-purple"></div>
+              <div class="water-unit water-yellow"></div>
+            </div>
+          </div>
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-yellow"></div>
+              <div class="water-unit water-cyan"></div>
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-green"></div>
+            </div>
+          </div>
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-purple"></div>
+              <div class="water-unit water-green"></div>
+              <div class="water-unit water-cyan"></div>
+              <div class="water-unit water-red"></div>
+            </div>
+          </div>
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-cyan"></div>
+              <div class="water-unit water-yellow"></div>
+              <div class="water-unit water-purple"></div>
+              <div class="water-unit water-cyan"></div>
+            </div>
+          </div>
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube">
+              <div class="water-unit water-red"></div>
+              <div class="water-unit water-purple"></div>
+              <div class="water-unit water-yellow"></div>
+              <div class="water-unit water-green"></div>
+            </div>
+          </div>
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube"></div>
+          </div>
+          <div class="tube-wrapper">
+            <div class="select-indicator"></div>
+            <div class="tube"></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div><span class="btn-label">撤销</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div><span class="btn-label">重玩</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="#e8e8e8"/></svg></div><span class="btn-label">提示</span></div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 状态六：可交互 Demo ==================== -->
+  <div class="state-card">
+    <div class="state-label">⑥ 可交互 Demo</div>
+    <div class="state-desc">点击杯子即可体验完整的选中→倒水→胜利判定流程。<br/>与最终小游戏的交互逻辑 1:1 对齐。</div>
+    <div class="phone-frame" id="interactive-frame">
+      <div class="dynamic-island"></div>
+      <div class="status-bar">
+        <span class="time">10:42</span>
+        <div class="icons"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><rect x="1" y="14" width="4" height="8" rx="1"/><rect x="7" y="10" width="4" height="12" rx="1"/><rect x="13" y="6" width="4" height="16" rx="1"/><rect x="19" y="2" width="4" height="20" rx="1"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2"><path d="M2 16.92A10.97 10.97 0 0 1 12 5a10.97 10.97 0 0 1 10 6.92"/><path d="M6 14.5A6.98 6.98 0 0 1 12 9a6.98 6.98 0 0 1 6 5.5"/><circle cx="12" cy="18" r="2" fill="#e8e8e8"/></svg><svg viewBox="0 0 28 14" fill="none"><rect x="1" y="1" width="22" height="12" rx="2" stroke="#e8e8e8" stroke-width="1.5"/><rect x="24" y="4" width="2.5" height="6" rx="1" fill="#e8e8e8"/><rect x="2.5" y="2.5" width="16" height="9" rx="1" fill="#e8e8e8"/></svg></div>
+      </div>
+      <div class="game-area">
+        <div class="game-header">
+          <span class="game-title">水排序</span>
+          <span class="level-badge">第 1 关</span>
+          <span class="moves-count" id="demo-moves">步数: 0</span>
+        </div>
+        <div class="tubes-container" id="demo-tubes"></div>
+      </div>
+      <div class="bottom-bar">
+        <div class="action-btn" id="btn-undo"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></div><span class="btn-label">撤销</span></div>
+        <div class="action-btn" id="btn-reset"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></div><span class="btn-label">重玩</span></div>
+        <div class="action-btn"><div class="icon-circle"><svg viewBox="0 0 24 24" fill="none" stroke="#e8e8e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="#e8e8e8"/></svg></div><span class="btn-label">提示</span></div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ==================== 交互流程图 ==================== -->
+<div class="flow-section">
+  <h2>核心交互流程</h2>
+  <div class="flow-steps">
+    <div class="flow-step">
+      <span class="step-num">1</span>
+      <span class="step-text">点击非空杯<br/><small style="color:var(--text-secondary)">选中为源杯子</small></span>
+    </div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">
+      <span class="step-num">2</span>
+      <span class="step-text">杯子上浮+箭头<br/><small style="color:var(--text-secondary)">视觉选中反馈</small></span>
+    </div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">
+      <span class="step-num">3</span>
+      <span class="step-text">点击目标杯<br/><small style="color:var(--text-secondary)">校验倒水规则</small></span>
+    </div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">
+      <span class="step-num">4a</span>
+      <span class="step-text" style="color:#2ed573">合法 → 倒水<br/><small style="color:var(--text-secondary)">连续同色转移</small></span>
+    </div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">
+      <span class="step-num">5</span>
+      <span class="step-text">检查胜利条件<br/><small style="color:var(--text-secondary)">全空或全满同色</small></span>
+    </div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">
+      <span class="step-num">6</span>
+      <span class="step-text" style="color:var(--text-accent)">胜利弹窗<br/><small style="color:var(--text-secondary)">步数统计+下一关</small></span>
+    </div>
+  </div>
+  <div style="margin-top: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+    <span class="flow-arrow" style="margin-left: 270px;">↗</span>
+    <div class="flow-step" style="border-color: #ff4757;">
+      <span class="step-num" style="background:#ff4757">4b</span>
+      <span class="step-text" style="color:#ff4757">非法 → 取消选中<br/><small style="color:var(--text-secondary)">目标满/颜色不匹配</small></span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 设计规范面板 ==================== -->
+<div class="spec-panel">
+  <h2>设计规范 (Design Tokens)</h2>
+  <div class="spec-grid">
+    <div class="spec-section">
+      <h3>调色板 · 水色</h3>
+      <div class="color-swatch-row">
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-red)"></div><span class="label">#FF4757</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-blue)"></div><span class="label">#3742FA</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-green)"></div><span class="label">#2ED573</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-yellow)"></div><span class="label">#FFA502</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-purple)"></div><span class="label">#A55EEA</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-cyan)"></div><span class="label">#1E90FF</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-pink)"></div><span class="label">#FF6B81</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--water-orange)"></div><span class="label">#FF7F50</span></div>
+      </div>
+      <h3 style="margin-top: 16px;">调色板 · 背景</h3>
+      <div class="color-swatch-row">
+        <div class="color-swatch"><div class="swatch" style="background:var(--bg-primary)"></div><span class="label">#1A1A2E</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--bg-secondary)"></div><span class="label">#16213E</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--bg-card)"></div><span class="label">#0F3460</span></div>
+        <div class="color-swatch"><div class="swatch" style="background:var(--text-accent)"></div><span class="label">#FFD369</span></div>
+      </div>
+    </div>
+
+    <div class="spec-section">
+      <h3>杯子尺寸规格</h3>
+      <ul class="spec-list">
+        <li>杯子宽度 <code>56px</code>（@2x 下 28pt）</li>
+        <li>杯子高度 <code>200px</code>（@2x 下 100pt）</li>
+        <li>单格水高度 <code>44px</code>（200 ÷ 4 = 50，内留边距 6px）</li>
+        <li>杯壁粗细 <code>3px</code></li>
+        <li>底部圆角 <code>12px</code></li>
+        <li>杯子间距 <code>24px</code></li>
+        <li>选中上浮距离 <code>18px</code></li>
+        <li>水块内缩 <code>左右各 4px</code>（避免贴壁）</li>
+      </ul>
+    </div>
+
+    <div class="spec-section">
+      <h3>排版 · 字体</h3>
+      <ul class="spec-list">
+        <li>字体栈 <code>-apple-system, PingFang SC</code></li>
+        <li>游戏标题 <code>18px / Bold</code></li>
+        <li>关卡标签 <code>13px / SemiBold / #FFD369</code></li>
+        <li>步数计数 <code>13px / Regular / #8899AA</code></li>
+        <li>胜利标题 <code>28px / ExtraBold / #FFD369</code></li>
+        <li>按钮标签 <code>11px / Regular / #8899AA</code></li>
+        <li>按钮正文 <code>16px / Bold / #1A1A2E</code></li>
+      </ul>
+    </div>
+
+    <div class="spec-section">
+      <h3>交互规格</h3>
+      <ul class="spec-list">
+        <li>点击热区扩展 <code>上下左右各 20px</code></li>
+        <li>选中动画 <code>0.25s cubic-bezier(.34,1.56,.64,1)</code></li>
+        <li>胜利弹窗遮罩 <code>rgba(0,0,0,0.7) + blur(6px)</code></li>
+        <li>按钮 hover 缩放 <code>scale(1.05)</code></li>
+        <li>按钮阴影 <code>0 6px 20px rgba(255,211,105,0.35)</code></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 可交互 Demo 脚本 ==================== -->
+<script>
+(function() {
+  // --- 核心游戏状态 ---
+  const COLORS = { red: '#FF4757', blue: '#3742FA' };
+  const INITIAL = [
+    ['red', 'blue', 'red', 'blue'],
+    ['blue', 'red', 'blue', 'red'],
+    []
+  ];
+
+  let tubes, selected, moves, history, won;
+
+  function deepCopy(arr) { return arr.map(t => [...t]); }
+
+  function init() {
+    tubes = deepCopy(INITIAL);
+    selected = -1;
+    moves = 0;
+    history = [];
+    won = false;
+    render();
+  }
+
+  function getTopColor(tube) {
+    return tube.length > 0 ? tube[tube.length - 1] : null;
+  }
+
+  function tryPour(from, to) {
+    const fTube = tubes[from];
+    const tTube = tubes[to];
+    if (fTube.length === 0 || tTube.length >= 4) return false;
+    const color = getTopColor(fTube);
+    if (tTube.length > 0 && getTopColor(tTube) !== color) return false;
+
+    history.push(deepCopy(tubes));
+    let count = 0;
+    for (let i = fTube.length - 1; i >= 0; i--) {
+      if (fTube[i] === color) count++; else break;
+    }
+    const space = 4 - tTube.length;
+    const amount = Math.min(count, space);
+    for (let i = 0; i < amount; i++) tTube.push(fTube.pop());
+    moves++;
+    return true;
+  }
+
+  function checkWin() {
+    return tubes.every(t => t.length === 0 || (t.length === 4 && t.every(c => c === t[0])));
+  }
+
+  function render() {
+    const container = document.getElementById('demo-tubes');
+    const movesEl = document.getElementById('demo-moves');
+    movesEl.textContent = '步数: ' + moves;
+
+    // 清除旧的胜利弹窗
+    const oldOverlay = document.querySelector('#interactive-frame .win-overlay');
+    if (oldOverlay) oldOverlay.remove();
+
+    let html = '';
+    tubes.forEach((tube, i) => {
+      const sel = (i === selected) ? ' selected' : '';
+      html += '<div class="tube-wrapper' + sel + '" data-idx="' + i + '">';
+      html += '<div class="select-indicator"></div>';
+      html += '<div class="tube">';
+      // column-reverse: 先写的在底部
+      for (let j = tube.length - 1; j >= 0; j--) {
+        html += '<div class="water-unit water-' + tube[j] + '"></div>';
+      }
+      html += '</div></div>';
+    });
+    container.innerHTML = html;
+
+    // 绑定点击
+    container.querySelectorAll('.tube-wrapper').forEach(el => {
+      el.addEventListener('click', function() {
+        if (won) return;
+        const idx = parseInt(this.dataset.idx);
+        handleClick(idx);
+      });
+    });
+
+    // 胜利
+    if (won) {
+      const frame = document.getElementById('interactive-frame');
+      const overlay = document.createElement('div');
+      overlay.className = 'win-overlay';
+      overlay.innerHTML = '<div class="win-icon"><svg viewBox="0 0 64 64" fill="none"><path d="M32 4l7.5 15.2L56 21.6l-12 11.7 2.8 16.5L32 42.2 17.2 49.8 20 33.3 8 21.6l16.5-2.4L32 4z" fill="#FFD369" stroke="#FFD369" stroke-width="2" stroke-linejoin="round"/></svg></div>' +
+        '<div class="win-title">恭喜过关！</div>' +
+        '<div class="win-sub">仅用 ' + moves + ' 步完成排列</div>' +
+        '<button class="next-btn" id="btn-replay">再来一局 →</button>';
+      frame.appendChild(overlay);
+      document.getElementById('btn-replay').addEventListener('click', init);
+    }
+  }
+
+  function handleClick(idx) {
+    if (selected === -1) {
+      if (tubes[idx].length > 0) selected = idx;
+    } else {
+      if (selected === idx) {
+        selected = -1;
+      } else {
+        tryPour(selected, idx);
+        selected = -1;
+        if (checkWin()) won = true;
+      }
+    }
+    render();
+  }
+
+  // 撤销
+  document.getElementById('btn-undo').addEventListener('click', function() {
+    if (won || history.length === 0) return;
+    tubes = history.pop();
+    moves = Math.max(0, moves - 1);
+    selected = -1;
+    render();
+  });
+
+  // 重玩
+  document.getElementById('btn-reset').addEventListener('click', init);
+
+  init();
+})();
+</script>
+
+</body>
+</html>

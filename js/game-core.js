@@ -202,8 +202,8 @@ class WaterSortGame {
     const cw = this.canvasWidth;
     const ch = this.canvasHeight;
 
-    const areaTop = 140;
-    const areaBottom = ch - 170;
+    const areaTop = 174;
+    const areaBottom = ch - 178;
     const areaH = areaBottom - areaTop;
     const availWidth = cw - 40;
 

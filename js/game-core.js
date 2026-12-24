@@ -113,6 +113,7 @@ class WaterSortGame {
   }
 
   saveProgress() {
+    if (this.animating) return;
     try {
       const payload = {
         saveVersion: 1,
@@ -149,7 +150,6 @@ class WaterSortGame {
     this.moves = savedRun ? Math.max(0, savedRun.moves || 0) : 0;
     this.pendingResume = null;
     this.selectedTube = -1;
-    this.moves = 0;
     this.gameWon = false;
     this.history = [];
     this.animating = false;
@@ -161,6 +161,7 @@ class WaterSortGame {
 
     // 重置胜利粒子
     this.renderer.winParticlesInited = false;
+    this.saveProgress();
   }
 
   // ================================================================

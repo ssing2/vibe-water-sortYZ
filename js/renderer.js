@@ -43,99 +43,86 @@ class Renderer {
   // 渐变背景 + 浮动气泡
   // ================================================================
   drawBackground(cw, ch) {
-    const ctx = this.ctx;
-    const D = this.DESIGN;
-
-    // 渐变背景
+    const ctx = this.ctx, D = this.DESIGN;
     const grad = ctx.createLinearGradient(0, 0, 0, ch);
     grad.addColorStop(0, D.bgGradientTop);
-    grad.addColorStop(0.5, D.bgGradientMid);
+    grad.addColorStop(0.55, D.bgGradientMid);
     grad.addColorStop(1, D.bgGradientBot);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, cw, ch);
 
-    // 微弱径向光晕 — 中上方暖光
-    const glow = ctx.createRadialGradient(cw * 0.5, ch * 0.25, 0, cw * 0.5, ch * 0.25, cw * 0.6);
-    glow.addColorStop(0, 'rgba(255,211,105,0.04)');
-    glow.addColorStop(1, 'rgba(255,211,105,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, cw, ch);
+    // 柔和的环境光晕与底部波纹装饰
+    const glow = ctx.createRadialGradient(cw * 0.5, ch * 0.36, 8, cw * 0.5, ch * 0.36, cw * 0.72);
+    glow.addColorStop(0, 'rgba(255,255,255,0.52)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, cw, ch);
 
-    // 浮动气泡
+    ctx.save();
+    ctx.globalAlpha = 0.20;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      const y = ch - 82 + i * 15;
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= cw; x += 12) {
+        ctx.lineTo(x, y + Math.sin(x * 0.018 + Date.now() * 0.0005 + i) * 5);
+      }
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.restore();
+
     const now = Date.now();
     this.bubbles.forEach(b => {
       b.y -= b.speed;
-      b.wobble += 0.01;
-      if (b.y + b.r < 0) {
-        b.y = ch + b.r;
-        b.x = Math.random() * cw;
-      }
-      const wx = b.x + Math.sin(b.wobble) * 15;
-      ctx.beginPath();
-      ctx.arc(wx, b.y, b.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255,255,255,${b.alpha})`;
-      ctx.fill();
+      b.wobble += 0.008;
+      if (b.y + b.r < 0) { b.y = ch + b.r; b.x = Math.random() * cw; }
+      const x = b.x + Math.sin(b.wobble) * 9;
+      ctx.beginPath(); ctx.arc(x, b.y, b.r * 1.35, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 1; ctx.stroke();
     });
   }
 
-  // ================================================================
+    // ================================================================
   // 顶部信息栏（标题、关卡、步数）—— 加入图标和装饰
   // ================================================================
   drawHeader(cw, currentLevel, moves) {
-    const ctx = this.ctx;
-    const topY = 110;
+    const ctx = this.ctx, D = this.DESIGN;
+    const x = 18, y = 30, w = cw - 36, h = 76;
+    ctx.save();
+    ctx.shadowColor = 'rgba(48,116,91,0.12)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 5;
+    this.drawRoundRect(x, y, w, h, 24);
+    const g = ctx.createLinearGradient(x, y, x, y + h);
+    g.addColorStop(0, '#FFFDF7'); g.addColorStop(1, '#F3F8E9');
+    ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    this.drawRoundRect(x, y, w, h, 24);
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.5; ctx.stroke();
 
-    // 底部分割线
-    ctx.beginPath();
-    ctx.moveTo(20, topY + 20);
-    ctx.lineTo(cw - 20, topY + 20);
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // 标题（带小水滴图标）
-    ctx.fillStyle = this.DESIGN.textPrimary;
-    ctx.font = 'bold 18px -apple-system, PingFang SC, sans-serif';
-    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    // 水滴图标
-    this._drawWaterDrop(20, topY, 8);
-    ctx.fillText('水排序', 36, topY);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#24443D';
+    ctx.font = 'bold 17px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('倒水瓶挑战大师', x + 18, y + 25);
+    ctx.fillStyle = '#6D8B80'; ctx.font = '12px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('SORT • RELAX • ENJOY', x + 19, y + 48);
 
-    // 关卡徽章 — 胶囊样式 + 微弱光晕
-    const badgeText = `第 ${currentLevel + 1} 关`;
-    ctx.font = '600 13px -apple-system, PingFang SC, sans-serif';
-    const badgeW = ctx.measureText(badgeText).width + 28;
-    const badgeH = 28;
-    const badgeX = (cw - badgeW) / 2;
-    const badgeY = topY - badgeH / 2;
+    const badgeW = 92, badgeH = 32, bx = x + w - badgeW - 12, by = y + 22;
+    this.drawRoundRect(bx, by, badgeW, badgeH, 16);
+    const bg = ctx.createLinearGradient(bx, by, bx + badgeW, by + badgeH);
+    bg.addColorStop(0, '#D9F3E8'); bg.addColorStop(1, '#C5EBDD');
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.fillStyle = '#24775D'; ctx.textAlign = 'center';
+    ctx.font = 'bold 13px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('第 ' + (currentLevel + 1) + ' 关', bx + badgeW / 2, by + badgeH / 2);
 
-    // 徽章背景
-    this.drawRoundRect(badgeX, badgeY, badgeW, badgeH, badgeH / 2);
-    const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH);
-    badgeGrad.addColorStop(0, 'rgba(255,211,105,0.12)');
-    badgeGrad.addColorStop(1, 'rgba(255,127,80,0.08)');
-    ctx.fillStyle = badgeGrad;
-    ctx.fill();
-
-    // 徽章边框
-    this.drawRoundRect(badgeX, badgeY, badgeW, badgeH, badgeH / 2);
-    ctx.strokeStyle = 'rgba(255,211,105,0.2)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = this.DESIGN.textAccent;
-    ctx.textAlign = 'center';
-    ctx.fillText(badgeText, cw / 2, topY);
-
-    // 步数（带图标）
-    ctx.fillStyle = this.DESIGN.textSecondary;
-    ctx.font = '13px -apple-system, PingFang SC, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText(`👣 ${moves} 步`, cw - 28, topY);
+    const statY = y + h + 15;
+    this.drawRoundRect(x + 5, statY, w - 10, 38, 19);
+    ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#66877D'; ctx.font = '12px -apple-system, PingFang SC, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText('本关步数', x + 22, statY + 19);
+    ctx.fillStyle = '#24775D'; ctx.font = 'bold 16px -apple-system, PingFang SC, sans-serif';
+    ctx.textAlign = 'right'; ctx.fillText(String(moves), x + w - 22, statY + 19);
   }
 
-  // ================================================================
+    // ================================================================
   // 绘制水滴图标
   // ================================================================
   _drawWaterDrop(cx, cy, size) {
@@ -205,7 +192,7 @@ class Renderer {
       if (isSelected) {
         const pulse = 0.8 + 0.2 * Math.sin(now * 0.006);
         const arrowSize = 8 * scale * pulse;
-        ctx.fillStyle = this.DESIGN.textAccent;
+        ctx.fillStyle = '#24775D';
         ctx.globalAlpha = 0.6 + 0.4 * Math.sin(now * 0.004);
         ctx.beginPath();
         ctx.moveTo(tx + tw / 2 - arrowSize, ty - arrowSize - 6 * scale);
@@ -423,77 +410,41 @@ class Renderer {
   // ================================================================
   drawBottomBar(cw, ch, hasHistory) {
     const ctx = this.ctx;
-    const btnR = 24;
-    const btnGap = 40;
-    const btnY = ch - 120;
-
-    const totalW = btnR * 2 * 3 + btnGap * 2;
-    const startX = (cw - totalW) / 2 + btnR;
-
-    const btns = [
-      { id: 'undo', label: '撤销', cx: startX, icon: 'undo', enabled: hasHistory },
-      { id: 'reset', label: '重玩', cx: startX + btnR * 2 + btnGap, icon: 'reset', enabled: true },
-      { id: 'hint', label: '提示', cx: startX + (btnR * 2 + btnGap) * 2, icon: 'hint', enabled: false }
+    const btnW = Math.min(104, (cw - 54) / 3), btnH = 58, gap = 12;
+    const totalW = btnW * 3 + gap * 2;
+    const startX = (cw - totalW) / 2, y = ch - 92;
+    const defs = [
+      { id: 'undo', label: '撤销', icon: 'undo', enabled: hasHistory },
+      { id: 'reset', label: '重玩', icon: 'reset', enabled: true },
+      { id: 'hint', label: '提示', icon: 'hint', enabled: false }
     ];
+    const hits = [];
+    defs.forEach((b, i) => {
+      const x = startX + i * (btnW + gap);
+      hits.push({ id: b.id, isCircle: false, x, y, w: btnW, h: btnH });
+      this.drawRoundRect(x, y + 3, btnW, btnH, 20);
+      ctx.fillStyle = 'rgba(42,111,87,0.10)'; ctx.fill();
+      this.drawRoundRect(x, y, btnW, btnH, 20);
+      const grad = ctx.createLinearGradient(x, y, x, y + btnH);
+      grad.addColorStop(0, b.enabled ? '#FFFDF7' : '#F1F3ED');
+      grad.addColorStop(1, b.enabled ? '#F0F7EC' : '#E8ECE6');
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.3; ctx.stroke();
 
-    const buttonHitAreas = [];
-
-    btns.forEach(btn => {
-      buttonHitAreas.push({
-        id: btn.id, isCircle: true,
-        cx: btn.cx, cy: btnY, r: btnR,
-        x: btn.cx - btnR, y: btnY - btnR,
-        w: btnR * 2, h: btnR * 2
-      });
-
-      // 圆形背景 — 渐变质感
-      ctx.beginPath();
-      ctx.arc(btn.cx, btnY, btnR, 0, Math.PI * 2);
-      if (btn.enabled) {
-        const btnGrad = ctx.createRadialGradient(btn.cx, btnY - 4, 0, btn.cx, btnY, btnR);
-        btnGrad.addColorStop(0, 'rgba(255,255,255,0.12)');
-        btnGrad.addColorStop(1, 'rgba(255,255,255,0.04)');
-        ctx.fillStyle = btnGrad;
-      } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.03)';
-      }
-      ctx.fill();
-
-      // 边框
-      ctx.beginPath();
-      ctx.arc(btn.cx, btnY, btnR, 0, Math.PI * 2);
-      ctx.strokeStyle = btn.enabled ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.06)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // 图标
-      ctx.save();
-      ctx.strokeStyle = btn.enabled ? this.DESIGN.textPrimary : 'rgba(255,255,255,0.25)';
-      ctx.lineWidth = 1.5;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      if (btn.icon === 'undo') {
-        this._drawUndoIcon(btn.cx, btnY, 10);
-      } else if (btn.icon === 'reset') {
-        this._drawResetIcon(btn.cx, btnY, 10);
-      } else if (btn.icon === 'hint') {
-        this._drawHintIcon(btn.cx, btnY, 10);
-      }
+      ctx.save(); ctx.globalAlpha = b.enabled ? 1 : 0.42;
+      ctx.strokeStyle = '#318D6D'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const cx = x + btnW / 2, cy = y + 22;
+      if (b.icon === 'undo') this._drawUndoIcon(cx, cy, 10);
+      else if (b.icon === 'reset') this._drawResetIcon(cx, cy, 10);
+      else this._drawHintIcon(cx, cy, 10);
+      ctx.fillStyle = '#285D4D'; ctx.font = 'bold 12px -apple-system, PingFang SC, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, cx, y + 44);
       ctx.restore();
-
-      // 标签
-      ctx.fillStyle = btn.enabled ? this.DESIGN.textSecondary : 'rgba(255,255,255,0.2)';
-      ctx.font = '11px -apple-system, PingFang SC, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillText(btn.label, btn.cx, btnY + btnR + 6);
     });
-
-    return buttonHitAreas;
+    return hits;
   }
 
-  // ================================================================
+    // ================================================================
   // 胜利弹窗覆盖层（增强版：粒子、多星星、弹性动画）
   // ================================================================
   drawWinOverlay(cw, ch, progress, moves, currentLevel, totalLevels) {
@@ -510,7 +461,7 @@ class Renderer {
     }
 
     // 遮罩（稍微带模糊感）
-    ctx.fillStyle = `rgba(0,0,0,${0.7 * progress})`;
+    ctx.fillStyle = `rgba(31,75,61,${0.42 * progress})`;
     ctx.fillRect(0, 0, cw, ch);
 
     const offsetY = (1 - this._easeOutBack(progress)) * 40;
@@ -522,7 +473,7 @@ class Renderer {
     // —— 三颗星（左小右小中大）——
     const starCY = ch / 2 - 90 + offsetY;
     const bounce = Math.sin(now / 600) * 4;
-    const colors = ['#ffd369', '#FF7F50', '#ffd369'];
+    const colors = ['#F5C84B', '#54C7A2', '#F5C84B'];
     const sizes = [20, 36, 20];
     const offsets = [-50, 0, 50];
     const bounces = [bounce * 0.7, bounce, bounce * 0.7];
@@ -546,7 +497,7 @@ class Renderer {
 
     // 恭喜过关
     ctx.save();
-    ctx.shadowColor = 'rgba(255,211,105,0.5)';
+    ctx.shadowColor = 'rgba(84,199,162,0.35)';
     ctx.shadowBlur = 20;
     ctx.fillStyle = this.DESIGN.textAccent;
     ctx.font = 'bold 28px -apple-system, PingFang SC, sans-serif';
@@ -579,8 +530,8 @@ class Renderer {
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 6;
     const grad = ctx.createLinearGradient(nextBtnX, nextBtnY, nextBtnX + nextBtnW, nextBtnY + nextBtnH);
-    grad.addColorStop(0, '#ffd369');
-    grad.addColorStop(1, '#ff7f50');
+    grad.addColorStop(0, '#65D5AD');
+    grad.addColorStop(1, '#32B987');
     this.drawRoundRect(nextBtnX, nextBtnY, nextBtnW, nextBtnH, nextBtnR);
     ctx.fillStyle = grad;
     ctx.fill();

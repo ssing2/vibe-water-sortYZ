@@ -82,6 +82,104 @@ class Renderer {
   }
 
     // ================================================================
+  // 品牌首页：轻量入口，适配微信小游戏安全区域
+  // ================================================================
+  drawHome(cw, ch, currentLevel, totalLevels) {
+    const ctx = this.ctx;
+    const buttons = [];
+    const cardW = cw - 48;
+    const cardX = 24;
+    const cardY = Math.max(150, ch * 0.25);
+    const cardH = Math.min(300, ch * 0.42);
+
+    // 柔和装饰光晕
+    ctx.save();
+    const glow = ctx.createRadialGradient(cw / 2, cardY + 72, 8, cw / 2, cardY + 72, cw * 0.58);
+    glow.addColorStop(0, 'rgba(255,255,255,0.72)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, cw, ch);
+    ctx.restore();
+
+    // 品牌主卡片
+    this.drawRoundRect(cardX, cardY, cardW, cardH, 30);
+    const panel = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+    panel.addColorStop(0, 'rgba(255,255,255,0.88)');
+    panel.addColorStop(1, 'rgba(245,252,246,0.72)');
+    ctx.fillStyle = panel;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 标题与副标题
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#24443D';
+    ctx.font = 'bold 25px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('倒水瓶挑战大师', cw / 2, cardY + 54);
+    ctx.fillStyle = '#66877D';
+    ctx.font = '12px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('SORT  •  RELAX  •  ENJOY', cw / 2, cardY + 84);
+
+    // 装饰性彩色水瓶示意
+    const bottleY = cardY + 116;
+    const bottleW = 31, bottleH = 104, gap = 18;
+    const startX = cw / 2 - (bottleW * 3 + gap * 2) / 2;
+    const palette = ['#F36B70', '#4E9BE8', '#53C58B'];
+    for (let i = 0; i < 3; i++) {
+      const bx = startX + i * (bottleW + gap);
+      this.drawRoundRect(bx, bottleY, bottleW, bottleH, 8);
+      ctx.save();
+      this.drawRoundRect(bx + 3, bottleY + 3, bottleW - 6, bottleH - 6, 6);
+      ctx.clip();
+      for (let j = 0; j < 3; j++) {
+        ctx.fillStyle = palette[(i + j) % palette.length];
+        ctx.fillRect(bx + 3, bottleY + bottleH - 6 - (j + 1) * 31, bottleW - 6, 31);
+      }
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(bx + 5, bottleY + 10);
+      ctx.lineTo(bx + 5, bottleY + bottleH - 18);
+      ctx.stroke();
+    }
+
+    // 进度信息
+    ctx.fillStyle = '#66877D';
+    ctx.font = '13px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('准备好整理缤纷色彩了吗？', cw / 2, cardY + cardH - 38);
+
+    // 开始按钮
+    const btnW = Math.min(230, cw - 88);
+    const btnH = 54;
+    const btnX = (cw - btnW) / 2;
+    const btnY = cardY + cardH + 26;
+    buttons.push({ id: 'startGame', x: btnX, y: btnY, w: btnW, h: btnH });
+    this.drawRoundRect(btnX, btnY, btnW, btnH, 27);
+    const buttonGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY + btnH);
+    buttonGrad.addColorStop(0, '#65D5AD');
+    buttonGrad.addColorStop(1, '#32B987');
+    ctx.fillStyle = buttonGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 17px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('开始挑战  →', cw / 2, btnY + btnH / 2);
+
+    ctx.fillStyle = '#66877D';
+    ctx.font = '12px -apple-system, PingFang SC, sans-serif';
+    ctx.fillText('共 ' + totalLevels + ' 关 · 随时可以重玩', cw / 2, btnY + btnH + 30);
+    return buttons;
+  }
+
+  // ================================================================
   // 顶部信息栏（标题、关卡、步数）—— 加入图标和装饰
   // ================================================================
   drawHeader(cw, currentLevel, moves) {

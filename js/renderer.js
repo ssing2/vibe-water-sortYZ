@@ -103,21 +103,15 @@ class Renderer {
     ctx.fillStyle = '#6D8B80'; ctx.font = '12px -apple-system, PingFang SC, sans-serif';
     ctx.fillText('SORT • RELAX • ENJOY', x + 19, y + 48);
 
-    const badgeW = 92, badgeH = 32, bx = x + w - badgeW - 12, by = y + 22;
-    this.drawRoundRect(bx, by, badgeW, badgeH, 16);
-    const bg = ctx.createLinearGradient(bx, by, bx + badgeW, by + badgeH);
-    bg.addColorStop(0, '#D9F3E8'); bg.addColorStop(1, '#C5EBDD');
-    ctx.fillStyle = bg; ctx.fill();
-    ctx.fillStyle = '#24775D'; ctx.textAlign = 'center';
-    ctx.font = 'bold 13px -apple-system, PingFang SC, sans-serif';
-    ctx.fillText('第 ' + (currentLevel + 1) + ' 关', bx + badgeW / 2, by + badgeH / 2);
-
+    // 关卡信息放入第二行，避开微信右上角系统胶囊区域
     const statY = y + h + 15;
     this.drawRoundRect(x + 5, statY, w - 10, 38, 19);
     ctx.fillStyle = 'rgba(255,255,255,0.62)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#24775D'; ctx.font = 'bold 13px -apple-system, PingFang SC, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText('第 ' + (currentLevel + 1) + ' 关', x + 22, statY + 19);
     ctx.fillStyle = '#66877D'; ctx.font = '12px -apple-system, PingFang SC, sans-serif';
-    ctx.textAlign = 'left'; ctx.fillText('本关步数', x + 22, statY + 19);
+    ctx.textAlign = 'right'; ctx.fillText('本关步数', x + w - 66, statY + 19);
     ctx.fillStyle = '#24775D'; ctx.font = 'bold 16px -apple-system, PingFang SC, sans-serif';
     ctx.textAlign = 'right'; ctx.fillText(String(moves), x + w - 22, statY + 19);
   }

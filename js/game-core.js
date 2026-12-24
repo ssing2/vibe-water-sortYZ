@@ -19,10 +19,15 @@ class WaterSortGame {
     // -------------------- 游戏状态 --------------------
     this.currentLevel = 0;
     this.screen = 'home';
+    this.saveKey = 'waterSortProgress_v1';
+    this.completedLevels = [];
+    this.bestMoves = {};
+    this.pendingResume = null;
+    this.hasProgress = false;
     this.tubes = [];
     this.capacity = 4;  // 当前关卡杯子容量（每杯最多几滴水）
     this.selectedTube = -1;
-    this.moves = 0;
+    if (!savedRun) this.moves = 0;
     this.gameWon = false;
     this.history = [];
 
@@ -84,6 +89,7 @@ class WaterSortGame {
     // 创建渲染器
     this.renderer = new Renderer(this.ctx, this.DESIGN, this.COLOR_MAP);
 
+    this.restoreProgress();
     this.screen = 'home';
     this.bindEvents();
     this.gameLoop();
@@ -92,14 +98,56 @@ class WaterSortGame {
   // ================================================================
   // 加载关卡
   // ================================================================
-  loadLevel(levelIndex) {
+  restoreProgress() {
+    try {
+      const saved = wx.getStorageSync(this.saveKey);
+      if (!saved || saved.saveVersion !== 1) return;
+      this.currentLevel = Math.max(0, Math.min(this.LEVELS.length - 1, saved.currentLevel || 0));
+      this.completedLevels = Array.isArray(saved.completedLevels) ? saved.completedLevels : [];
+      this.bestMoves = saved.bestMoves && typeof saved.bestMoves === 'object' ? saved.bestMoves : {};
+      this.pendingResume = saved.inProgress || null;
+      this.hasProgress = this.completedLevels.length > 0 || !!this.pendingResume || this.currentLevel > 0;
+    } catch (e) {
+      console.warn('读取本地进度失败，将从第一关开始', e);
+    }
+  }
+
+  saveProgress() {
+    try {
+      const payload = {
+        saveVersion: 1,
+        currentLevel: this.currentLevel,
+        completedLevels: this.completedLevels,
+        bestMoves: this.bestMoves,
+        inProgress: this.gameWon || !this.tubes.length ? null : {
+          level: this.currentLevel,
+          tubes: this.tubes.map(tube => [...tube]),
+          moves: this.moves,
+          capacity: this.capacity
+        },
+        updatedAt: Date.now()
+      };
+      wx.setStorageSync(this.saveKey, payload);
+      this.hasProgress = this.completedLevels.length > 0 || !!payload.inProgress || this.currentLevel > 0;
+    } catch (e) {
+      console.warn('保存本地进度失败', e);
+    }
+  }
+
+  loadLevel(levelIndex, resume) {
     this.screen = 'game';
     if (levelIndex >= this.LEVELS.length) levelIndex = this.LEVELS.length - 1;
     if (levelIndex < 0) levelIndex = 0;
     const level = this.LEVELS[levelIndex];
     this.currentLevel = levelIndex;
     this.capacity = level.capacity || 4;  // 读取关卡容量，默认4
-    this.tubes = level.tubes.map(tube => [...tube]);
+    const savedRun = resume && this.pendingResume && this.pendingResume.level === levelIndex
+      ? this.pendingResume : null;
+    this.tubes = savedRun && Array.isArray(savedRun.tubes)
+      ? savedRun.tubes.map(tube => [...tube])
+      : level.tubes.map(tube => [...tube]);
+    this.moves = savedRun ? Math.max(0, savedRun.moves || 0) : 0;
+    this.pendingResume = null;
     this.selectedTube = -1;
     this.moves = 0;
     this.gameWon = false;
@@ -119,6 +167,7 @@ class WaterSortGame {
   // 绑定触摸事件
   // ================================================================
   bindEvents() {
+    wx.onHide(() => this.saveProgress());
     wx.onTouchStart((event) => {
       if (this.animating) return;
       const touch = event.touches[0];
@@ -133,7 +182,7 @@ class WaterSortGame {
     // 首页入口
     if (this.screen === 'home') {
       const startBtn = this.buttons.find(b => b.id === 'startGame');
-      if (startBtn && this.hitTest(x, y, startBtn)) this.loadLevel(this.currentLevel);
+      if (startBtn && this.hitTest(x, y, startBtn)) this.loadLevel(this.currentLevel, true);
       return;
     }
 
@@ -141,7 +190,11 @@ class WaterSortGame {
     if (this.gameWon) {
       const nextBtn = this.buttons.find(b => b.id === 'nextLevel');
       if (nextBtn && this.hitTest(x, y, nextBtn)) {
-        this.loadLevel(this.currentLevel < this.LEVELS.length - 1 ? this.currentLevel + 1 : 0);
+        const finished = this.currentLevel;
+        const next = finished < this.LEVELS.length - 1 ? finished + 1 : 0;
+        this.currentLevel = next;
+        this.saveProgress();
+        this.loadLevel(next, false);
         return;
       }
       const replayBtn = this.buttons.find(b => b.id === 'replay');
@@ -408,6 +461,7 @@ class WaterSortGame {
     this.moves = Math.max(0, this.moves - 1);
     this.selectedTube = -1;
     this.selectAnimProgress = 0;
+    this.saveProgress();
   }
 
   // ================================================================
@@ -422,6 +476,10 @@ class WaterSortGame {
     if (won) {
       this.gameWon = true;
       this.winAnimStartTime = Date.now();
+      if (!this.completedLevels.includes(this.currentLevel)) this.completedLevels.push(this.currentLevel);
+      const key = String(this.currentLevel);
+      if (!this.bestMoves[key] || this.moves < this.bestMoves[key]) this.bestMoves[key] = this.moves;
+      this.saveProgress();
     }
   }
 
@@ -471,6 +529,7 @@ class WaterSortGame {
         this.pourAnim.active = false;
         this.animating = false;
         this.checkWinCondition();
+        if (!this.gameWon) this.saveProgress();
       }
     }
   }
@@ -492,7 +551,7 @@ class WaterSortGame {
 
     // 首页
     if (this.screen === 'home') {
-      this.buttons.push(...r.drawHome(cw, ch, this.currentLevel, this.LEVELS.length));
+      this.buttons.push(...r.drawHome(cw, ch, this.currentLevel, this.LEVELS.length, this.hasProgress));
       return;
     }
 

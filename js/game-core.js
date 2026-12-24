@@ -18,6 +18,7 @@ class WaterSortGame {
 
     // -------------------- 游戏状态 --------------------
     this.currentLevel = 0;
+    this.screen = 'home';
     this.tubes = [];
     this.capacity = 4;  // 当前关卡杯子容量（每杯最多几滴水）
     this.selectedTube = -1;
@@ -83,7 +84,7 @@ class WaterSortGame {
     // 创建渲染器
     this.renderer = new Renderer(this.ctx, this.DESIGN, this.COLOR_MAP);
 
-    this.loadLevel(0);
+    this.screen = 'home';
     this.bindEvents();
     this.gameLoop();
   }
@@ -92,6 +93,7 @@ class WaterSortGame {
   // 加载关卡
   // ================================================================
   loadLevel(levelIndex) {
+    this.screen = 'game';
     if (levelIndex >= this.LEVELS.length) levelIndex = this.LEVELS.length - 1;
     if (levelIndex < 0) levelIndex = 0;
     const level = this.LEVELS[levelIndex];
@@ -128,6 +130,13 @@ class WaterSortGame {
   // 触摸处理（分发到按钮或杯子）
   // ================================================================
   handleTouch(x, y) {
+    // 首页入口
+    if (this.screen === 'home') {
+      const startBtn = this.buttons.find(b => b.id === 'startGame');
+      if (startBtn && this.hitTest(x, y, startBtn)) this.loadLevel(this.currentLevel);
+      return;
+    }
+
     // 胜利状态下只响应弹窗按钮
     if (this.gameWon) {
       const nextBtn = this.buttons.find(b => b.id === 'nextLevel');
@@ -480,6 +489,12 @@ class WaterSortGame {
 
     // 1. 背景（渐变 + 气泡）
     r.drawBackground(cw, ch);
+
+    // 首页
+    if (this.screen === 'home') {
+      this.buttons.push(...r.drawHome(cw, ch, this.currentLevel, this.LEVELS.length));
+      return;
+    }
 
     // 2. 顶部信息栏
     r.drawHeader(cw, this.currentLevel, this.moves);

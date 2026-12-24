@@ -202,8 +202,9 @@ class WaterSortGame {
     const cw = this.canvasWidth;
     const ch = this.canvasHeight;
 
-    const areaTop = 174;
-    const areaBottom = ch - 178;
+    // 留出顶部信息栏与底部操作栏空间，主体略向上聚拢
+    const areaTop = 168;
+    const areaBottom = ch - 198;
     const areaH = areaBottom - areaTop;
     const availWidth = cw - 40;
 

@@ -12,10 +12,10 @@
   ],
   "window": {
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#1a1a2e",
-    "navigationBarTitleText": "水排序杯子",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#1a1a2e"
+    "navigationBarBackgroundColor": "#EAF8F1",
+    "navigationBarTitleText": "倒水瓶挑战大师",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#EAF8F1"
   },
   "debug": true,
   "style": "v2"

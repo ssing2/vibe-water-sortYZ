@@ -84,7 +84,7 @@ class Renderer {
     // ================================================================
   // 品牌首页：轻量入口，适配微信小游戏安全区域
   // ================================================================
-  drawHome(cw, ch, currentLevel, totalLevels) {
+  drawHome(cw, ch, currentLevel, totalLevels, hasProgress) {
     const ctx = this.ctx;
     const buttons = [];
     const cardW = cw - 48;
@@ -152,7 +152,7 @@ class Renderer {
     // 进度信息
     ctx.fillStyle = '#66877D';
     ctx.font = '13px -apple-system, PingFang SC, sans-serif';
-    ctx.fillText('准备好整理缤纷色彩了吗？', cw / 2, cardY + cardH - 38);
+    ctx.fillText(hasProgress ? '进度已保存，欢迎回来！' : '准备好整理缤纷色彩了吗？', cw / 2, cardY + cardH - 38);
 
     // 开始按钮
     const btnW = Math.min(230, cw - 88);
@@ -171,11 +171,11 @@ class Renderer {
     ctx.stroke();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = 'bold 17px -apple-system, PingFang SC, sans-serif';
-    ctx.fillText('开始挑战  →', cw / 2, btnY + btnH / 2);
+    ctx.fillText(hasProgress ? '继续挑战  →' : '开始挑战  →', cw / 2, btnY + btnH / 2);
 
     ctx.fillStyle = '#66877D';
     ctx.font = '12px -apple-system, PingFang SC, sans-serif';
-    ctx.fillText('共 ' + totalLevels + ' 关 · 随时可以重玩', cw / 2, btnY + btnH + 30);
+    ctx.fillText('当前第 ' + (currentLevel + 1) + ' / ' + totalLevels + ' 关', cw / 2, btnY + btnH + 30);
     return buttons;
   }
 

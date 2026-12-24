@@ -274,9 +274,14 @@ class Renderer {
           ctx.fill();
         }
 
-        // 左侧高光条（玻璃反射）
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
-        ctx.fillRect(waterX, waterY, 3 * scale, waterH);
+        // 水体内部柔和的纵向折射光
+        const sheen = ctx.createLinearGradient(waterX, waterY, waterX + waterW, waterY);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.18)');
+        sheen.addColorStop(0.22, 'rgba(255,255,255,0.04)');
+        sheen.addColorStop(0.72, 'rgba(255,255,255,0)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0.10)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(waterX, waterY, waterW, waterH);
 
         // 底部分隔线
         if (!isBottom) {
@@ -313,13 +318,31 @@ class Renderer {
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      // —— 左侧杯壁高光（玻璃反射）——
+      // —— 双层玻璃反射：左侧主高光与右侧细反光 ——
+      ctx.save();
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(tx + 1.5 * scale, ty + 10 * scale);
-      ctx.lineTo(tx + 1.5 * scale, ty + th * 0.6);
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-      ctx.lineWidth = 1.5 * scale;
+      ctx.moveTo(tx + 2.5 * scale, ty + 12 * scale);
+      ctx.bezierCurveTo(tx + 2.5 * scale, ty + 34 * scale, tx + 2.5 * scale, ty + th * 0.42, tx + 2.5 * scale, ty + th * 0.58);
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.lineWidth = 2.2 * scale;
       ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(tx + tw - 2.5 * scale, ty + 18 * scale);
+      ctx.lineTo(tx + tw - 2.5 * scale, ty + th * 0.34);
+      ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = 1.2 * scale;
+      ctx.stroke();
+
+      // 杯底厚玻璃折射线
+      ctx.beginPath();
+      ctx.moveTo(tx + radius * 0.72, ty + th - 3.5 * scale);
+      ctx.quadraticCurveTo(tx + tw / 2, ty + th + 0.5 * scale, tx + tw - radius * 0.72, ty + th - 3.5 * scale);
+      ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+      ctx.lineWidth = 1.6 * scale;
+      ctx.stroke();
+      ctx.restore();
 
       // —— 选中发光 ——
       if (isSelected) {

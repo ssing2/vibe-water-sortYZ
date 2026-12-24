@@ -8,22 +8,22 @@
  */
 const DESIGN = {
   // —— 颜色主题（渐变背景）——
-  bgGradientTop: '#0f0c29',
-  bgGradientMid: '#1a1a3e',
-  bgGradientBot: '#24243e',
-  bgPrimary: '#1a1a2e',
-  bgSecondary: '#16213e',
-  textPrimary: '#e8e8e8',
-  textSecondary: '#8899aa',
-  textAccent: '#ffd369',
-  borderTube: 'rgba(255,255,255,0.35)',
-  borderTubeHighlight: 'rgba(255,255,255,0.7)',
+  bgGradientTop: '#DDF7EE',
+  bgGradientMid: '#BCEBDD',
+  bgGradientBot: '#EAF8F1',
+  bgPrimary: '#FDFCF5',
+  bgSecondary: '#DFF3E9',
+  textPrimary: '#24443D',
+  textSecondary: '#66877D',
+  textAccent: '#D99A35',
+  borderTube: 'rgba(255,255,255,0.92)',
+  borderTubeHighlight: 'rgba(255,255,255,1)',
 
   // —— 杯子尺寸 @1x 逻辑像素 ——
-  tubeWidth: 56,
-  tubeHeight: 200,
+  tubeWidth: 58,
+  tubeHeight: 184,
   waterUnit: 44,
-  tubeGap: 24,
+  tubeGap: 18,
   tubeWall: 3,
   tubeRadius: 12,
   selectLift: 18,
@@ -54,7 +54,7 @@ const DESIGN = {
   winParticleCount: 40,     // 胜利彩带粒子数
 
   // —— 杯子完成发光 ——
-  completedGlowColor: 'rgba(255,211,105,0.3)',
+  completedGlowColor: 'rgba(84,199,162,0.35)',
   completedGlowBlur: 16,
 };
 
@@ -63,14 +63,14 @@ const DESIGN = {
  * key 为逻辑色名，value 为实际渲染色值
  */
 const COLOR_MAP = {
-  'red':    '#FF4757',
-  'blue':   '#3742FA',
-  'green':  '#2ED573',
-  'yellow': '#FFA502',
-  'purple': '#A55EEA',
-  'cyan':   '#1E90FF',
-  'orange': '#FF7F50',
-  'pink':   '#FF6B81'
+  'red':    '#F36B70',
+  'blue':   '#4E9BE8',
+  'green':  '#53C58B',
+  'yellow': '#F5C84B',
+  'purple': '#A68AE5',
+  'cyan':   '#4FC7C9',
+  'orange': '#F59B52',
+  'pink':   '#E98AB9'
 };
 
 module.exports = {

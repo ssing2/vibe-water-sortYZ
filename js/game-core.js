@@ -1,47 +1,110 @@
 // =============================================================
-// 游戏核心模块：状态管理、布局计算、交互逻辑、游戏循环
-// 数据结构说明：每个杯子是一个数组，索引 0 = 杯底，末尾 = 杯顶（栈结构）
+// 游戏核心模块：状态机、布局、交互、动画、存档与提示调度
+// 数据结构：每个杯子是一个数组，索引 0 = 杯底，末尾 = 杯顶（栈）
+// 状态：home | levelSelect | game | pause | win | settings
 // =============================================================
 
+'use strict';
+
 const { DESIGN, COLOR_MAP } = require('./config');
-const LEVELS_DATA = require('./levels');
 const Renderer = require('./renderer');
+const solver = require('./solver');
+const rating = require('./rating');
+const saveModule = require('./save');
+const feedbackModule = require('./feedback');
+
+const SaveManager = saveModule.SaveManager || saveModule;
+const SAVE_VERSION = saveModule.SAVE_VERSION || 2;
+const Feedback = feedbackModule.Feedback || feedbackModule;
+
+const SCREENS = {
+  HOME: 'home',
+  LEVEL_SELECT: 'levelSelect',
+  GAME: 'game',
+  PAUSE: 'pause',
+  WIN: 'win',
+  SETTINGS: 'settings',
+};
+
+const HINT_MAX_NODES = 300000;
+const HINT_MAX_TIME_MS = 800;
+const MAX_HISTORY = 200;
+
+function cloneTubes(tubes) {
+  return (tubes || []).map((tube) => tube.slice());
+}
+
+function cloneHistory(history) {
+  return (history || []).map((snap) => ({
+    tubes: cloneTubes(snap.tubes),
+    moves: snap.moves,
+  }));
+}
+
+function clamp(value, min, max) {
+  if (value < min) return min;
+  if (value > max) return max;
+  return value;
+}
 
 class WaterSortGame {
-  constructor() {
-    // -------------------- 画布相关 --------------------
+  constructor(options) {
+    this.options = options || {};
+    this.wx = this.options.wx || (typeof wx !== 'undefined' ? wx : null);
+    if (!this.wx) throw new Error('微信小游戏 API (wx) 不可用');
+
+    this.now = typeof this.options.now === 'function' ? this.options.now : () => Date.now();
+    this.raf = this.options.raf || (typeof requestAnimationFrame === 'function'
+      ? requestAnimationFrame
+      : (cb) => setTimeout(cb, 16));
+
+    this.DESIGN = DESIGN;
+    this.COLOR_MAP = COLOR_MAP;
+    this.LEVELS = this.options.levels || require('./levels');
+
+    // -------------------- 画布 --------------------
     this.canvas = null;
     this.ctx = null;
     this.canvasWidth = 0;
     this.canvasHeight = 0;
     this.dpr = 1;
+    this.safeTop = 0;
+    this.safeBottom = 0;
 
     // -------------------- 游戏状态 --------------------
+    this.screen = SCREENS.HOME;
     this.currentLevel = 0;
-    this.screen = 'home';
-    this.saveKey = 'waterSortProgress_v1';
-    this.completedLevels = [];
-    this.bestMoves = {};
-    this.pendingResume = null;
-    this.hasProgress = false;
     this.tubes = [];
-    this.capacity = 4;  // 当前关卡杯子容量（每杯最多几滴水）
+    this.capacity = 4;
     this.selectedTube = -1;
     this.moves = 0;
     this.gameWon = false;
     this.history = [];
+    this.lastResult = null;
+
+    // -------------------- 进度 / 存档 --------------------
+    this.completedLevels = [];
+    this.stars = {};
+    this.bestMoves = {};
+    this.settings = { sound: true, vibration: true };
+    this.inProgress = null;
+    this.hasProgress = false;
+    this.levelSelectPage = 0;
+    this.confirmClear = false;
+
+    // -------------------- 提示 / 反馈 --------------------
+    this.hint = null;
+    this.hintCache = null;
+    this.toast = null;
+    this.invalid = null;
+    this.buttons = [];
 
     // -------------------- 动画 --------------------
     this.animating = false;
-    this.winAnimProgress = 0;
-    this.winAnimStartTime = 0;
-
-    // -------------------- 选中弹起动画 --------------------
-    this.selectAnimProgress = 0;
-    this.selectAnimStartTime = 0;
-    this.selectAnimTarget = -1;
-
-    // -------------------- 倒水飞行动画 --------------------
+    this._pourTarget = null;
+    this._movePreKey = null;
+    this._moveFrom = -1;
+    this._moveTo = -1;
     this.pourAnim = {
       active: false,
       fromIndex: -1,
@@ -50,169 +113,537 @@ class WaterSortGame {
       count: 0,
       progress: 0,
       startTime: 0,
-      currentStep: 0,  // 当前是第几个水球(多球连倒)
+      currentStep: 0,
     };
 
-    // -------------------- 按钮（每帧渲染时更新） --------------------
-    this.buttons = [];
+    this.winAnimProgress = 0;
+    this.winAnimStartTime = 0;
+    this.selectAnimProgress = 0;
+    this.selectAnimStartTime = 0;
+    this.selectAnimTarget = -1;
 
-    // -------------------- 配置引用 --------------------
-    this.DESIGN = DESIGN;
-    this.COLOR_MAP = COLOR_MAP;
+    // -------------------- 内部标记 --------------------
+    this._loopRunning = false;
+    this._loopHandle = null;
+    this._destroyed = false;
+    this._eventsBound = false;
 
-    // -------------------- 使用 BFS 验证过的 50 关固定数据 --------------------
-    this.LEVELS = LEVELS_DATA;
-
-    // -------------------- 渲染器（init 中创建） --------------------
+    // -------------------- 依赖 --------------------
     this.renderer = null;
+    this.saveManager = new SaveManager(this.options.storage || this.wx, {
+      levels: this.LEVELS,
+      levelCount: this.LEVELS.length,
+      key: this.options.saveKey,
+    });
+    this.feedback = this.options.feedback || new Feedback({
+      wx: this.wx,
+      getSettings: () => this.settings,
+    });
 
-    // 启动
     this.init();
   }
 
   // ================================================================
-  // 初始化画布与事件
+  // 初始化
   // ================================================================
   init() {
-    this.canvas = wx.createCanvas();
+    this.canvas = this.options.canvas || this.wx.createCanvas();
     this.ctx = this.canvas.getContext('2d');
 
-    const info = wx.getSystemInfoSync();
+    const info = this.options.systemInfo || this._getSystemInfo();
     this.dpr = info.pixelRatio || 2;
-    this.canvasWidth = info.screenWidth;
-    this.canvasHeight = info.screenHeight;
+    this.canvasWidth = info.windowWidth || info.screenWidth || 375;
+    this.canvasHeight = info.windowHeight || info.screenHeight || 667;
 
-    this.canvas.width = this.canvasWidth * this.dpr;
-    this.canvas.height = this.canvasHeight * this.dpr;
-    this.ctx.scale(this.dpr, this.dpr);
+    this.canvas.width = Math.round(this.canvasWidth * this.dpr);
+    this.canvas.height = Math.round(this.canvasHeight * this.dpr);
+    if (this.ctx && typeof this.ctx.scale === 'function') {
+      this.ctx.scale(this.dpr, this.dpr);
+    }
 
-    // 创建渲染器
-    this.renderer = new Renderer(this.ctx, this.DESIGN, this.COLOR_MAP);
+    this._computeSafeArea(info);
+    this.renderer = this.options.renderer || new Renderer(this.ctx, DESIGN, COLOR_MAP);
 
     this.restoreProgress();
-    this.screen = 'home';
+    this.screen = SCREENS.HOME;
     this.bindEvents();
-    this.gameLoop();
+
+    if (this.options.autoLoop !== false) this.startLoop();
+  }
+
+  _getSystemInfo() {
+    const w = this.wx;
+    try {
+      if (typeof w.getWindowInfo === 'function') return w.getWindowInfo();
+    } catch (e) {
+      // 回退到 getSystemInfoSync
+    }
+    try {
+      if (typeof w.getSystemInfoSync === 'function') return w.getSystemInfoSync();
+    } catch (e) {
+      // 使用默认值
+    }
+    return { windowWidth: 375, windowHeight: 667, pixelRatio: 2, statusBarHeight: 20 };
+  }
+
+  _computeSafeArea(info) {
+    let safeTop = (info.statusBarHeight || 20) + 8;
+    let safeBottom = 0;
+
+    let rect = this.options.menuButtonRect;
+    if (!rect && typeof this.wx.getMenuButtonBoundingClientRect === 'function') {
+      try {
+        rect = this.wx.getMenuButtonBoundingClientRect();
+      } catch (e) {
+        rect = null;
+      }
+    }
+    if (rect && typeof rect.bottom === 'number' && rect.bottom > 0) {
+      safeTop = Math.max(safeTop, rect.bottom + 6);
+    }
+    if (info.safeArea && typeof info.safeArea.bottom === 'number' && info.screenHeight) {
+      safeBottom = Math.max(0, info.screenHeight - info.safeArea.bottom);
+    }
+    // 极端小屏保护：顶部安全区不超过屏幕高度的 22%
+    this.safeTop = Math.min(safeTop, Math.round(this.canvasHeight * 0.22));
+    this.safeBottom = safeBottom;
   }
 
   // ================================================================
-  // 加载关卡
+  // 存档读取 / 写入
   // ================================================================
   restoreProgress() {
     try {
-      const saved = wx.getStorageSync(this.saveKey);
-      if (!saved || saved.saveVersion !== 1) return;
-      this.currentLevel = Math.max(0, Math.min(this.LEVELS.length - 1, saved.currentLevel || 0));
-      this.completedLevels = Array.isArray(saved.completedLevels) ? saved.completedLevels : [];
-      this.bestMoves = saved.bestMoves && typeof saved.bestMoves === 'object' ? saved.bestMoves : {};
-      this.pendingResume = saved.inProgress || null;
-      this.hasProgress = this.completedLevels.length > 0 || !!this.pendingResume || this.currentLevel > 0;
+      const save = this.saveManager.load();
+      const last = Math.max(0, this.LEVELS.length - 1);
+      this.currentLevel = clamp(save.currentLevel || 0, 0, last);
+      this.completedLevels = Array.isArray(save.completedLevels) ? save.completedLevels.slice() : [];
+      this.stars = save.stars && typeof save.stars === 'object' ? Object.assign({}, save.stars) : {};
+      this.bestMoves = save.bestMoves && typeof save.bestMoves === 'object' ? Object.assign({}, save.bestMoves) : {};
+      this.settings = save.settings && typeof save.settings === 'object'
+        ? { sound: save.settings.sound !== false, vibration: save.settings.vibration !== false }
+        : { sound: true, vibration: true };
+      this.inProgress = save.inProgress ? {
+        level: save.inProgress.level,
+        tubes: cloneTubes(save.inProgress.tubes),
+        moves: save.inProgress.moves,
+        capacity: save.inProgress.capacity,
+        history: cloneHistory(save.inProgress.history),
+      } : null;
+      if (this.inProgress && typeof this.inProgress.level === 'number') {
+        this.currentLevel = clamp(this.inProgress.level, 0, last);
+      }
     } catch (e) {
-      console.warn('读取本地进度失败，将从第一关开始', e);
+      this.currentLevel = 0;
+      this.completedLevels = [];
+      this.stars = {};
+      this.bestMoves = {};
+      this.settings = { sound: true, vibration: true };
+      this.inProgress = null;
     }
+    this.refreshHasProgress();
+  }
+
+  refreshHasProgress() {
+    this.hasProgress = this.completedLevels.length > 0 || !!this.inProgress || this.currentLevel > 0;
+  }
+
+  _syncInProgress() {
+    this.inProgress = {
+      level: this.currentLevel,
+      tubes: cloneTubes(this.tubes),
+      moves: this.moves,
+      capacity: this.capacity,
+      history: cloneHistory(this.history.slice(-MAX_HISTORY)),
+    };
   }
 
   saveProgress() {
-    if (this.animating) return;
-    try {
-      const payload = {
-        saveVersion: 1,
-        currentLevel: this.currentLevel,
-        completedLevels: this.completedLevels,
-        bestMoves: this.bestMoves,
-        inProgress: this.gameWon || !this.tubes.length ? null : {
-          level: this.currentLevel,
-          tubes: this.tubes.map(tube => [...tube]),
-          moves: this.moves,
-          capacity: this.capacity
-        },
-        updatedAt: Date.now()
-      };
-      wx.setStorageSync(this.saveKey, payload);
-      this.hasProgress = this.completedLevels.length > 0 || !!payload.inProgress || this.currentLevel > 0;
-    } catch (e) {
-      console.warn('保存本地进度失败', e);
+    // 动画未完成时绝不保存不完整中间状态
+    if (this.animating) return false;
+    if (this.screen === SCREENS.GAME || this.screen === SCREENS.PAUSE) {
+      this._syncInProgress();
     }
+    const inProgress = this.inProgress ? {
+      level: this.inProgress.level,
+      tubes: cloneTubes(this.inProgress.tubes),
+      moves: this.inProgress.moves,
+      capacity: this.inProgress.capacity,
+      history: cloneHistory(this.inProgress.history),
+    } : null;
+
+    const payload = {
+      saveVersion: SAVE_VERSION,
+      currentLevel: this.currentLevel,
+      completedLevels: this.completedLevels.slice(),
+      stars: Object.assign({}, this.stars),
+      bestMoves: Object.assign({}, this.bestMoves),
+      settings: { sound: !!this.settings.sound, vibration: !!this.settings.vibration },
+      inProgress,
+      updatedAt: this.now(),
+    };
+
+    let ok = false;
+    try {
+      ok = this.saveManager.save(payload) !== false;
+    } catch (e) {
+      ok = false;
+    }
+    this.refreshHasProgress();
+    return ok;
   }
 
+  // ================================================================
+  // 关卡加载 / 进度查询
+  // ================================================================
   loadLevel(levelIndex, resume) {
-    this.screen = 'game';
-    if (levelIndex >= this.LEVELS.length) levelIndex = this.LEVELS.length - 1;
-    if (levelIndex < 0) levelIndex = 0;
-    const level = this.LEVELS[levelIndex];
-    this.currentLevel = levelIndex;
-    this.capacity = level.capacity || 4;  // 读取关卡容量，默认4
-    const savedRun = resume && this.pendingResume && this.pendingResume.level === levelIndex
-      ? this.pendingResume : null;
-    this.tubes = savedRun && Array.isArray(savedRun.tubes)
-      ? savedRun.tubes.map(tube => [...tube])
-      : level.tubes.map(tube => [...tube]);
-    this.moves = savedRun ? Math.max(0, savedRun.moves || 0) : 0;
-    this.pendingResume = null;
+    if (!this.LEVELS.length) return false;
+    let idx = Number.isInteger(levelIndex) ? levelIndex : 0;
+    idx = clamp(idx, 0, this.LEVELS.length - 1);
+    const level = this.LEVELS[idx];
+
+    this.currentLevel = idx;
+    this.capacity = level.capacity || 4;
+
+    const saved = resume && this.inProgress && this.inProgress.level === idx ? this.inProgress : null;
+    if (saved && Array.isArray(saved.tubes)) {
+      this.tubes = cloneTubes(saved.tubes);
+      this.moves = Math.max(0, Number(saved.moves) || 0);
+      this.history = cloneHistory(saved.history);
+    } else {
+      this.tubes = cloneTubes(level.tubes);
+      this.moves = 0;
+      this.history = [];
+    }
+
+    this.screen = SCREENS.GAME;
     this.selectedTube = -1;
     this.gameWon = false;
-    this.history = [];
+    this.lastResult = null;
+    this.hint = null;
+    this.hintCache = null;
+    this.invalid = null;
+    this.toast = null;
     this.animating = false;
+    this._pourTarget = null;
+    this._movePreKey = null;
+    this.pourAnim = {
+      active: false,
+      fromIndex: -1,
+      toIndex: -1,
+      color: '#FFF',
+      count: 0,
+      progress: 0,
+      startTime: 0,
+      currentStep: 0,
+    };
     this.winAnimProgress = 0;
     this.winAnimStartTime = 0;
     this.selectAnimProgress = 0;
+    this.selectAnimStartTime = 0;
     this.selectAnimTarget = -1;
-    this.pourAnim.active = false;
+    this.confirmClear = false;
+    if (this.renderer) {
+      this.renderer.winParticlesInited = false;
+      this.renderer.winParticles = [];
+    }
 
-    // 重置胜利粒子
-    this.renderer.winParticlesInited = false;
+    this._syncInProgress();
+    this.saveProgress();
+    return true;
+  }
+
+  getResumeLevel() {
+    const last = Math.max(0, this.LEVELS.length - 1);
+    if (this.inProgress && Number.isInteger(this.inProgress.level) && this.inProgress.level >= 0 && this.inProgress.level < this.LEVELS.length) {
+      return this.inProgress.level;
+    }
+    if (this.completedLevels.indexOf(this.currentLevel) !== -1 && this.currentLevel < last) {
+      return this.currentLevel + 1;
+    }
+    return clamp(this.currentLevel, 0, last);
+  }
+
+  getUnlockedCount() {
+    let maxCompleted = -1;
+    for (let i = 0; i < this.completedLevels.length; i++) {
+      if (this.completedLevels[i] > maxCompleted) maxCompleted = this.completedLevels[i];
+    }
+    const unlocked = Math.max(this.currentLevel + 1, maxCompleted + 2, 1);
+    return Math.min(this.LEVELS.length, unlocked);
+  }
+
+  isLevelUnlocked(index) {
+    return Number.isInteger(index) && index >= 0 && index < this.getUnlockedCount();
+  }
+
+  getTotalStars() {
+    let total = 0;
+    for (let i = 0; i < this.LEVELS.length; i++) {
+      const s = this.stars[String(i)];
+      if (Number.isInteger(s) && s > 0 && s <= 3) total += s;
+    }
+    return total;
+  }
+
+  getAllCompleted() {
+    return this.completedLevels.length >= this.LEVELS.length && this.LEVELS.length > 0;
+  }
+
+  getLevelSelectPageCount() {
+    const perPage = DESIGN.levelSelectPerPage || 25;
+    return Math.max(1, Math.ceil(this.LEVELS.length / perPage));
+  }
+
+  // ================================================================
+  // 事件绑定（只绑定一次）
+  // ================================================================
+  bindEvents() {
+    if (this._eventsBound) return;
+    this._eventsBound = true;
+    const w = this.wx;
+
+    if (typeof w.onTouchStart === 'function') {
+      w.onTouchStart((event) => {
+        if (this._destroyed || this.animating) return;
+        const touch = event && event.touches && event.touches[0];
+        if (!touch) return;
+        this.handleTouch(touch.clientX, touch.clientY);
+      });
+    }
+    if (typeof w.onHide === 'function') {
+      w.onHide(() => this.handleHide());
+    }
+    if (typeof w.onShow === 'function') {
+      w.onShow(() => this.handleShow());
+    }
+  }
+
+  handleHide() {
+    if (this._destroyed) return;
+    // 后台切换：先完成动画，避免保存不完整中间状态
+    if (this.animating) this.finishPourAnimation();
+    if (this.screen === SCREENS.GAME) this.screen = SCREENS.PAUSE;
     this.saveProgress();
   }
 
-  // ================================================================
-  // 绑定触摸事件
-  // ================================================================
-  bindEvents() {
-    wx.onHide(() => this.saveProgress());
-    wx.onTouchStart((event) => {
-      if (this.animating) return;
-      const touch = event.touches[0];
-      this.handleTouch(touch.clientX, touch.clientY);
-    });
+  handleShow() {
+    // 回到前台时重新计算安全区（部分机型横竖屏/刘海信息可能变化）
+    try {
+      const info = this._getSystemInfo();
+      this._computeSafeArea(info);
+    } catch (e) {
+      // 忽略
+    }
   }
 
   // ================================================================
-  // 触摸处理（分发到按钮或杯子）
+  // 触摸分发
   // ================================================================
   handleTouch(x, y) {
-    // 首页入口
-    if (this.screen === 'home') {
-      const startBtn = this.buttons.find(b => b.id === 'startGame');
-      if (startBtn && this.hitTest(x, y, startBtn)) this.loadLevel(this.currentLevel, true);
+    if (this._destroyed || this.animating) return;
+
+    // 结算弹窗入场动画未完成时忽略点击，避免误触半透明按钮
+    if (this.screen === SCREENS.WIN && this.winAnimProgress < 1) return;
+
+    // 确保按钮与当前屏幕一致（也避免同一帧内连续点击使用旧按钮）
+    this.render();
+
+    switch (this.screen) {
+      case SCREENS.HOME:
+        this._handleHomeTouch(x, y);
+        break;
+      case SCREENS.LEVEL_SELECT:
+        this._handleLevelSelectTouch(x, y);
+        break;
+      case SCREENS.SETTINGS:
+        this._handleSettingsTouch(x, y);
+        break;
+      case SCREENS.PAUSE:
+        this._handlePauseTouch(x, y);
+        break;
+      case SCREENS.WIN:
+        this._handleWinTouch(x, y);
+        break;
+      case SCREENS.GAME:
+        this._handleGameTouch(x, y);
+        break;
+      default:
+        break;
+    }
+  }
+
+  _findButton(id) {
+    for (let i = 0; i < this.buttons.length; i++) {
+      if (this.buttons[i].id === id) return this.buttons[i];
+    }
+    return null;
+  }
+
+  _hitButton(id, x, y) {
+    const btn = this._findButton(id);
+    return !!(btn && this.hitTest(x, y, btn));
+  }
+
+  _handleHomeTouch(x, y) {
+    if (this._hitButton('startGame', x, y)) {
+      const idx = this.getResumeLevel();
+      const resume = !!(this.inProgress && this.inProgress.level === idx);
+      this.feedback.play('click');
+      this.loadLevel(idx, resume);
+      return;
+    }
+    if (this._hitButton('openLevelSelect', x, y)) {
+      this.feedback.play('click');
+      this.openLevelSelect();
+      return;
+    }
+    if (this._hitButton('openSettings', x, y)) {
+      this.feedback.play('click');
+      this.openSettings();
+      return;
+    }
+  }
+
+  _handleLevelSelectTouch(x, y) {
+    if (this._hitButton('backHome', x, y)) {
+      this.feedback.play('click');
+      this.screen = SCREENS.HOME;
+      return;
+    }
+    if (this._hitButton('levelPrev', x, y)) {
+      this.feedback.play('click');
+      this.levelSelectPage = Math.max(0, this.levelSelectPage - 1);
+      return;
+    }
+    if (this._hitButton('levelNext', x, y)) {
+      this.feedback.play('click');
+      const maxPage = this.getLevelSelectPageCount() - 1;
+      this.levelSelectPage = Math.min(maxPage, this.levelSelectPage + 1);
       return;
     }
 
-    // 胜利状态下只响应弹窗按钮
-    if (this.gameWon) {
-      const nextBtn = this.buttons.find(b => b.id === 'nextLevel');
-      if (nextBtn && this.hitTest(x, y, nextBtn)) {
-        const finished = this.currentLevel;
-        const next = finished < this.LEVELS.length - 1 ? finished + 1 : 0;
-        this.currentLevel = next;
-        this.saveProgress();
-        this.loadLevel(next, false);
+    for (let i = 0; i < this.buttons.length; i++) {
+      const btn = this.buttons[i];
+      if (btn.id.indexOf('level_') !== 0) continue;
+      if (!this.hitTest(x, y, btn)) continue;
+      const idx = parseInt(btn.id.slice(6), 10);
+      if (!Number.isInteger(idx)) return;
+      if (!this.isLevelUnlocked(idx)) {
+        this.toast = { text: '先通过上一关才能解锁', until: this.now() + DESIGN.toastDuration };
+        this.feedback.play('error');
+        this.feedback.vibrate('light');
         return;
       }
-      const replayBtn = this.buttons.find(b => b.id === 'replay');
-      if (replayBtn && this.hitTest(x, y, replayBtn)) {
-        this.loadLevel(this.currentLevel);
+      const resume = !!(this.inProgress && this.inProgress.level === idx);
+      this.feedback.play('click');
+      this.loadLevel(idx, resume);
+      return;
+    }
+  }
+
+  _handleSettingsTouch(x, y) {
+    if (this.confirmClear) {
+      if (this._hitButton('confirmClear', x, y)) {
+        this.clearProgress();
+        return;
+      }
+      if (this._hitButton('cancelClear', x, y)) {
+        this.confirmClear = false;
+        this.feedback.play('click');
         return;
       }
       return;
     }
 
-    // 功能按钮
-    const undoBtn = this.buttons.find(b => b.id === 'undo');
-    if (undoBtn && this.hitTest(x, y, undoBtn)) { this.undo(); return; }
-    const resetBtn = this.buttons.find(b => b.id === 'reset');
-    if (resetBtn && this.hitTest(x, y, resetBtn)) { this.loadLevel(this.currentLevel); return; }
+    if (this._hitButton('backHome', x, y)) {
+      this.feedback.play('click');
+      this.screen = SCREENS.HOME;
+      this.confirmClear = false;
+      return;
+    }
+    if (this._hitButton('toggleSound', x, y)) {
+      this.settings.sound = !this.settings.sound;
+      this.feedback.play('toggle');
+      this.saveProgress();
+      return;
+    }
+    if (this._hitButton('toggleVibration', x, y)) {
+      this.settings.vibration = !this.settings.vibration;
+      if (this.settings.vibration) this.feedback.vibrate('light');
+      this.feedback.play('toggle');
+      this.saveProgress();
+      return;
+    }
+    if (this._hitButton('clearProgress', x, y)) {
+      this.confirmClear = true;
+      this.feedback.play('click');
+      return;
+    }
+  }
 
-    // 杯子点击
+  _handlePauseTouch(x, y) {
+    if (this._hitButton('resume', x, y)) {
+      this.feedback.play('click');
+      this.screen = SCREENS.GAME;
+      return;
+    }
+    if (this._hitButton('pauseReset', x, y)) {
+      this.feedback.play('click');
+      this.loadLevel(this.currentLevel, false);
+      return;
+    }
+    if (this._hitButton('pauseHome', x, y)) {
+      this.feedback.play('click');
+      this.goHome();
+      return;
+    }
+  }
+
+  _handleWinTouch(x, y) {
+    const isLast = this.currentLevel >= this.LEVELS.length - 1;
+
+    if (!isLast && this._hitButton('nextLevel', x, y)) {
+      this.feedback.play('click');
+      this.loadLevel(this.currentLevel + 1, false);
+      return;
+    }
+    if (this._hitButton('replay', x, y)) {
+      this.feedback.play('click');
+      this.loadLevel(this.currentLevel, false);
+      return;
+    }
+    if (this._hitButton('home', x, y)) {
+      this.feedback.play('click');
+      this.goHome();
+      return;
+    }
+    if (this._hitButton('levelSelect', x, y)) {
+      this.feedback.play('click');
+      this.openLevelSelect();
+      return;
+    }
+  }
+
+  _handleGameTouch(x, y) {
+    if (this._hitButton('pause', x, y)) {
+      this.pause();
+      return;
+    }
+    if (this._hitButton('undo', x, y)) {
+      this.undo();
+      return;
+    }
+    if (this._hitButton('reset', x, y)) {
+      this.feedback.play('click');
+      this.loadLevel(this.currentLevel, false);
+      return;
+    }
+    if (this._hitButton('hint', x, y)) {
+      this.showHint();
+      return;
+    }
+
     const tubeIndex = this.getTubeAtPosition(x, y);
     if (tubeIndex === -1) {
       if (this.selectedTube !== -1) {
@@ -223,30 +654,103 @@ class WaterSortGame {
     }
 
     if (this.selectedTube === -1) {
-      // 选中源杯子（空杯不可选）
-      if (this.tubes[tubeIndex].length > 0) {
+      if (this.tubes[tubeIndex] && this.tubes[tubeIndex].length > 0) {
         this.selectedTube = tubeIndex;
         this.selectAnimTarget = tubeIndex;
-        this.selectAnimStartTime = Date.now();
+        this.selectAnimStartTime = this.now();
         this.selectAnimProgress = 0;
+        this.feedback.play('select');
       }
-    } else {
-      if (this.selectedTube === tubeIndex) {
-        // 点同一个杯子：取消选中
-        this.selectedTube = -1;
-        this.selectAnimProgress = 0;
-      } else {
-        // 尝试倒水（带动画）
-        this.tryPourWithAnimation(this.selectedTube, tubeIndex);
-      }
+      return;
     }
+
+    if (this.selectedTube === tubeIndex) {
+      this.selectedTube = -1;
+      this.selectAnimProgress = 0;
+      this.feedback.play('click');
+      return;
+    }
+
+    this.tryPourWithAnimation(this.selectedTube, tubeIndex);
   }
 
   // ================================================================
-  // 碰撞检测（支持圆形和矩形按钮）
+  // 屏幕切换
+  // ================================================================
+  openLevelSelect() {
+    const perPage = DESIGN.levelSelectPerPage || 25;
+    this.levelSelectPage = clamp(Math.floor(this.getResumeLevel() / perPage), 0, this.getLevelSelectPageCount() - 1);
+    this.screen = SCREENS.LEVEL_SELECT;
+    this.confirmClear = false;
+  }
+
+  openSettings() {
+    this.screen = SCREENS.SETTINGS;
+    this.confirmClear = false;
+  }
+
+  pause() {
+    if (this.screen !== SCREENS.GAME || this.animating || this.gameWon) return false;
+    this.screen = SCREENS.PAUSE;
+    this.saveProgress();
+    this.feedback.play('click');
+    return true;
+  }
+
+  goHome() {
+    if (this.screen === SCREENS.WIN) {
+      if (this.currentLevel < this.LEVELS.length - 1) this.currentLevel = this.currentLevel + 1;
+      this.screen = SCREENS.HOME;
+      this.confirmClear = false;
+      this.saveProgress();
+    } else {
+      if (this.screen === SCREENS.GAME || this.screen === SCREENS.PAUSE) {
+        this._syncInProgress();
+      }
+      this.screen = SCREENS.HOME;
+      this.confirmClear = false;
+      this.saveProgress();
+    }
+    this.feedback.play('click');
+  }
+
+  clearProgress() {
+    this.completedLevels = [];
+    this.stars = {};
+    this.bestMoves = {};
+    this.inProgress = null;
+    this.currentLevel = 0;
+    this.hasProgress = false;
+    this.tubes = [];
+    this.moves = 0;
+    this.history = [];
+    this.selectedTube = -1;
+    this.gameWon = false;
+    this.lastResult = null;
+    this.hint = null;
+    this.hintCache = null;
+    this.invalid = null;
+    this.screen = SCREENS.HOME;
+    this.confirmClear = false;
+    this.levelSelectPage = 0;
+    this.winAnimProgress = 0;
+    try {
+      this.saveManager.clear();
+    } catch (e) {
+      // 忽略清除异常，继续写默认进度
+    }
+    this.saveProgress();
+    this.toast = { text: '进度已清除', until: this.now() + DESIGN.toastDuration };
+    this.feedback.play('click');
+    return true;
+  }
+
+  // ================================================================
+  // 碰撞检测
   // ================================================================
   hitTest(x, y, btn) {
-    const expand = this.DESIGN.hitExpand;
+    if (!btn) return false;
+    const expand = btn.expand !== undefined ? btn.expand : DESIGN.hitExpand;
     if (btn.isCircle) {
       const dx = x - btn.cx;
       const dy = y - btn.cy;
@@ -257,57 +761,50 @@ class WaterSortGame {
   }
 
   // ================================================================
-  // 杯子布局计算（自适应缩放 + 多行排列）
+  // 杯子布局（自适应缩放 + 最多两行）
   // ================================================================
   getTubeLayout() {
-    const D = this.DESIGN;
+    const D = DESIGN;
     const tubeCount = this.tubes.length;
+    if (!tubeCount) return [];
+
     const cw = this.canvasWidth;
     const ch = this.canvasHeight;
-
-    // 留出顶部信息栏与底部操作栏空间，主体略向上聚拢
-    const areaTop = 168;
-    const areaBottom = ch - 198;
-    const areaH = areaBottom - areaTop;
+    const areaTop = this.safeTop + D.headerHeight + 10 + D.statRowHeight + 18;
+    const bottomBarY = ch - this.safeBottom - D.bottomBarMargin - D.bottomBarHeight;
+    const areaBottom = bottomBarY - 16;
+    const areaH = Math.max(60, areaBottom - areaTop);
     const availWidth = cw - 40;
 
-    let maxPerRow = Math.floor((availWidth + D.tubeGap) / (D.tubeWidth + D.tubeGap));
-    maxPerRow = Math.max(maxPerRow, 2);
-
-    let rows, tubesPerRow;
-    if (tubeCount <= maxPerRow) {
+    let rows;
+    const tubesPerRow = [];
+    if (tubeCount <= 4) {
       rows = 1;
-      tubesPerRow = [tubeCount];
-    } else if (tubeCount <= maxPerRow * 2) {
+      tubesPerRow.push(tubeCount);
+    } else if (tubeCount <= 8) {
       rows = 2;
-      const firstRow = Math.ceil(tubeCount / 2);
-      tubesPerRow = [firstRow, tubeCount - firstRow];
+      const first = Math.ceil(tubeCount / 2);
+      tubesPerRow.push(first, tubeCount - first);
     } else {
-      rows = Math.ceil(tubeCount / maxPerRow);
-      tubesPerRow = [];
+      rows = 3;
+      const base = Math.ceil(tubeCount / 3);
       let remaining = tubeCount;
-      const perRow = Math.ceil(tubeCount / rows);
       for (let r = 0; r < rows; r++) {
-        const count = Math.min(perRow, remaining);
+        const count = Math.min(base, remaining);
         tubesPerRow.push(count);
         remaining -= count;
       }
     }
 
-    const maxRowCount = Math.max(...tubesPerRow);
+    const maxRowCount = Math.max.apply(null, tubesPerRow);
     const neededWidth = maxRowCount * D.tubeWidth + (maxRowCount - 1) * D.tubeGap;
-    let scale = 1;
-    if (neededWidth > availWidth) {
-      scale = availWidth / neededWidth;
-    }
+    let scale = Math.min(1, availWidth / neededWidth);
 
     const rowGapBase = 40;
     const neededHeight = rows * D.tubeHeight + (rows - 1) * rowGapBase;
     const vScale = areaH / neededHeight;
-    if (vScale < scale) {
-      scale = vScale;
-    }
-    scale = Math.max(scale, 0.35);
+    if (vScale < scale) scale = vScale;
+    scale = Math.max(scale, 0.3);
 
     const tw = D.tubeWidth * scale;
     const th = D.tubeHeight * scale;
@@ -319,13 +816,11 @@ class WaterSortGame {
 
     const layouts = [];
     let tubeIdx = 0;
-
     for (let row = 0; row < rows; row++) {
       const count = tubesPerRow[row];
       const rowWidth = count * tw + (count - 1) * tg;
       const startX = (cw - rowWidth) / 2;
       const startY = baseY + row * (th + rowGap);
-
       for (let col = 0; col < count; col++) {
         layouts.push({
           index: tubeIdx,
@@ -333,7 +828,7 @@ class WaterSortGame {
           y: startY,
           width: tw,
           height: th,
-          scale: scale
+          scale,
         });
         tubeIdx++;
       }
@@ -341,244 +836,515 @@ class WaterSortGame {
     return layouts;
   }
 
-  // ================================================================
-  // 根据触摸坐标获取杯子索引
-  // ================================================================
   getTubeAtPosition(x, y) {
     const layouts = this.getTubeLayout();
-    const D = this.DESIGN;
-    const expand = D.hitExpand;
-
-    for (const layout of layouts) {
-      const lift = (layout.index === this.selectedTube) ? D.selectLift * layout.scale : 0;
-      const lx = layout.x - expand;
-      const ly = layout.y - lift - expand;
-      const lw = layout.width + expand * 2;
-      const lh = layout.height + lift + expand * 2;
-
+    const D = DESIGN;
+    const pad = D.hitExpand;
+    let best = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < layouts.length; i++) {
+      const layout = layouts[i];
+      const lift = layout.index === this.selectedTube ? D.selectLift * layout.scale : 0;
+      const lx = layout.x - pad;
+      const ly = layout.y - lift - pad;
+      const lw = layout.width + pad * 2;
+      const lh = layout.height + lift + pad * 2;
       if (x >= lx && x <= lx + lw && y >= ly && y <= ly + lh) {
-        return layout.index;
+        const dx = x - (layout.x + layout.width / 2);
+        const dy = y - (layout.y - lift + layout.height / 2);
+        const dist = dx * dx + dy * dy;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = layout.index;
+        }
       }
     }
-    return -1;
+    return best;
   }
 
   // ================================================================
-  // 带动画的倒水（先做数据操作，再播放飞行动画）
+  // 倒水（带动画）
   // ================================================================
   tryPourWithAnimation(fromIndex, toIndex) {
+    if (this.animating || this.gameWon || this.screen !== SCREENS.GAME) return false;
+    if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) return false;
+
+    const count = solver.getPourCount(this.tubes, fromIndex, toIndex, this.capacity);
+    if (count <= 0) {
+      // 非法操作：保留选中源杯，给红框 + 轻提示 + 错误音
+      this.invalid = { tube: toIndex, until: this.now() + DESIGN.invalidFlashDuration };
+      this.toast = { text: '不能倒在这里', until: this.now() + 1200 };
+      this.feedback.play('error');
+      this.feedback.vibrate('light');
+      return false;
+    }
+
     const fromTube = this.tubes[fromIndex];
     const toTube = this.tubes[toIndex];
+    const color = fromTube[fromTube.length - 1];
 
-    if (fromTube.length === 0) { this.selectedTube = -1; this.selectAnimProgress = 0; return; }
-    if (toTube.length >= this.capacity) { this.selectedTube = -1; this.selectAnimProgress = 0; return; }
+    this.history.push({ tubes: cloneTubes(this.tubes), moves: this.moves });
+    if (this.history.length > MAX_HISTORY) this.history.shift();
 
-    const topColor = fromTube[fromTube.length - 1];
-    if (toTube.length > 0 && toTube[toTube.length - 1] !== topColor) {
-      this.selectedTube = -1;
-      this.selectAnimProgress = 0;
-      return;
-    }
+    this._movePreKey = solver.stateKey(this.tubes);
+    this._moveFrom = fromIndex;
+    this._moveTo = toIndex;
 
-    // 保存快照用于撤销
-    this.history.push(this.tubes.map(tube => [...tube]));
+    for (let i = 0; i < count; i++) fromTube.pop();
+    this.moves++;
 
-    // 计算连续同色水的数量
-    let pourCount = 0;
-    for (let i = fromTube.length - 1; i >= 0; i--) {
-      if (fromTube[i] === topColor) pourCount++;
-      else break;
-    }
-
-    const space = this.capacity - toTube.length;
-    const actual = Math.min(pourCount, space);
-
-    // 开始倒水动画
     this.animating = true;
     this.selectedTube = -1;
     this.selectAnimProgress = 0;
+    this.hint = null;
+    this.invalid = null;
 
-    // 先从源杯移走水
-    for (let i = 0; i < actual; i++) {
-      fromTube.pop();
-    }
-
-    // 设置飞行动画
     this.pourAnim = {
       active: true,
-      fromIndex: fromIndex,
-      toIndex: toIndex,
-      color: topColor,
-      count: actual,
+      fromIndex,
+      toIndex,
+      color,
+      count,
       progress: 0,
-      startTime: Date.now(),
+      startTime: this.now(),
       currentStep: 0,
     };
+    this._pourTarget = { toIndex, color, count };
 
-    // 临时记住要添加到目标的数据
-    this._pourTarget = { toIndex, color: topColor, count: actual };
+    this.feedback.play('pour');
+    this.feedback.vibrate('light');
+    return true;
+  }
 
+  // 直接版倒水（测试/工具用；不经过飞行动画）
+  tryPour(fromIndex, toIndex) {
+    if (this.animating) return false;
+    const count = solver.getPourCount(this.tubes, fromIndex, toIndex, this.capacity);
+    if (count <= 0) return false;
+    const color = this.tubes[fromIndex][this.tubes[fromIndex].length - 1];
+    this.history.push({ tubes: cloneTubes(this.tubes), moves: this.moves });
+    if (this.history.length > MAX_HISTORY) this.history.shift();
+    const preKey = solver.stateKey(this.tubes);
+    for (let i = 0; i < count; i++) this.tubes[toIndex].push(this.tubes[fromIndex].pop());
     this.moves++;
+    this.selectedTube = -1;
+    this.selectAnimProgress = 0;
+    this.hint = null;
+    this.invalid = null;
+    this._movePreKey = preKey;
+    this._moveFrom = fromIndex;
+    this._moveTo = toIndex;
+    this._updateHintCacheAfterMove();
+    this.checkWinCondition();
+    if (!this.gameWon) this.saveProgress();
+    return true;
+  }
+
+  // 动画结束（幂等）
+  finishPourAnimation() {
+    if (!this.pourAnim.active && !this._pourTarget) {
+      this.animating = false;
+      return;
+    }
+    if (this._pourTarget) {
+      const target = this.tubes[this._pourTarget.toIndex];
+      if (target) {
+        for (let i = 0; i < this._pourTarget.count; i++) {
+          target.push(this._pourTarget.color);
+        }
+      }
+      this._pourTarget = null;
+    }
+    this.pourAnim.active = false;
+    this.pourAnim.progress = 1;
+    this.animating = false;
+
+    this._updateHintCacheAfterMove();
+    this.checkWinCondition();
+    if (!this.gameWon && this.screen !== SCREENS.WIN) this.saveProgress();
+  }
+
+  _updateHintCacheAfterMove() {
+    if (this.hintCache) {
+      const cache = this.hintCache;
+      if (cache.key === this._movePreKey && cache.moves && cache.moves.length > 0 &&
+          cache.moves[0].from === this._moveFrom && cache.moves[0].to === this._moveTo) {
+        const remaining = cache.moves.slice(1);
+        this.hintCache = remaining.length > 0 ? { key: solver.stateKey(this.tubes), moves: remaining } : null;
+      } else if (cache.key !== solver.stateKey(this.tubes)) {
+        this.hintCache = null;
+      }
+    }
+    this.hint = null;
+    this._movePreKey = null;
+    this._moveFrom = -1;
+    this._moveTo = -1;
   }
 
   // ================================================================
-  // 倒水逻辑（直接版，用于撤销后恢复等场景）
+  // 撤销 / 重玩 / 提示
   // ================================================================
-  tryPour(fromIndex, toIndex) {
-    const fromTube = this.tubes[fromIndex];
-    const toTube = this.tubes[toIndex];
+  undo() {
+    if (this.animating || this.gameWon || this.screen !== SCREENS.GAME) return false;
+    if (this.history.length === 0) {
+      this.toast = { text: '没有可撤销的步骤', until: this.now() + 1200 };
+      this.feedback.play('error');
+      return false;
+    }
+    const snap = this.history.pop();
+    this.tubes = cloneTubes(snap.tubes);
+    this.moves = Math.max(0, Number(snap.moves) || 0);
+    this.selectedTube = -1;
+    this.selectAnimProgress = 0;
+    this.hint = null;
+    this.hintCache = null;
+    this.invalid = null;
+    this.feedback.play('click');
 
-    if (fromTube.length === 0) return false;
-    if (toTube.length >= this.capacity) return false;
+    const won = this.checkWinCondition();
+    if (!won) this.saveProgress();
+    return true;
+  }
 
-    const topColor = fromTube[fromTube.length - 1];
-    if (toTube.length > 0 && toTube[toTube.length - 1] !== topColor) return false;
+  resetLevel() {
+    if (this.animating) return false;
+    this.feedback.play('click');
+    return this.loadLevel(this.currentLevel, false);
+  }
 
-    this.history.push(this.tubes.map(tube => [...tube]));
+  showHint() {
+    if (this.animating || this.gameWon || this.screen !== SCREENS.GAME) return null;
+    const key = solver.stateKey(this.tubes);
+    let moves = null;
 
-    let pourCount = 0;
-    for (let i = fromTube.length - 1; i >= 0; i--) {
-      if (fromTube[i] === topColor) pourCount++;
-      else break;
+    if (this.hintCache && this.hintCache.key === key && this.hintCache.moves && this.hintCache.moves.length > 0) {
+      moves = this.hintCache.moves;
+      if (solver.getPourCount(this.tubes, moves[0].from, moves[0].to, this.capacity) <= 0) {
+        this.hintCache = null;
+        moves = null;
+      }
     }
 
-    const space = this.capacity - toTube.length;
-    const actual = Math.min(pourCount, space);
-
-    for (let i = 0; i < actual; i++) {
-      toTube.push(fromTube.pop());
+    if (!moves) {
+      const level = this.LEVELS[this.currentLevel];
+      if (level && Array.isArray(level.solution) && Array.isArray(level.tubes) &&
+          solver.stateKey(level.tubes) === key) {
+        const solMoves = [];
+        for (let i = 0; i < level.solution.length; i++) {
+          const step = level.solution[i];
+          if (Array.isArray(step) && step.length >= 2) {
+            solMoves.push({ from: step[0], to: step[1] });
+          }
+        }
+        if (solMoves.length > 0 && solver.getPourCount(this.tubes, solMoves[0].from, solMoves[0].to, this.capacity) > 0) {
+          moves = solMoves;
+        }
+      }
     }
 
-    this.moves++;
+    if (!moves) {
+      let res = null;
+      try {
+        res = solver.solve(this.tubes, this.capacity, {
+          maxNodes: HINT_MAX_NODES,
+          maxTimeMs: HINT_MAX_TIME_MS,
+        });
+      } catch (e) {
+        res = null;
+      }
+      if (res && res.solvable && res.moves && res.moves.length > 0) {
+        moves = res.moves;
+      } else if (res && res.solvable && res.moves && res.moves.length === 0) {
+        this.toast = { text: '已经完成啦', until: this.now() + DESIGN.toastDuration };
+        return null;
+      }
+    }
+
+    if (!moves || moves.length === 0) {
+      this.toast = { text: '暂时没找到提示，试试撤销或重玩', until: this.now() + DESIGN.toastDuration };
+      this.feedback.play('error');
+      return null;
+    }
+
+    const first = moves[0];
+    if (solver.getPourCount(this.tubes, first.from, first.to, this.capacity) <= 0) {
+      this.hintCache = null;
+      this.toast = { text: '暂时没找到提示，试试撤销或重玩', until: this.now() + DESIGN.toastDuration };
+      this.feedback.play('error');
+      return null;
+    }
+
+    this.hint = { from: first.from, to: first.to };
+    this.hintCache = {
+      key,
+      moves: moves.map((m) => ({ from: m.from, to: m.to, count: m.count, color: m.color })),
+    };
+    this.feedback.play('select');
+    return this.hint;
+  }
+
+  // ================================================================
+  // 胜利判定与记录
+  // ================================================================
+  checkWinCondition() {
+    if (!this.tubes.length) return false;
+    if (this.gameWon) return true;
+    const won = solver.isSolved(this.tubes, this.capacity);
+    if (!won) return false;
+
+    const level = this.LEVELS[this.currentLevel];
+    const par = level && Number.isInteger(level.par) && level.par > 0 ? level.par : 1;
+    const key = String(this.currentLevel);
+    const prev = {
+      bestMoves: this.bestMoves[key] !== undefined ? this.bestMoves[key] : null,
+      bestStars: this.stars[key] !== undefined ? this.stars[key] : null,
+    };
+    const ev = rating.evaluateRecord(prev, this.moves, par, DESIGN.twoStarFactor);
+
+    this.bestMoves[key] = ev.bestMoves;
+    this.stars[key] = ev.bestStars;
+    if (this.completedLevels.indexOf(this.currentLevel) === -1) {
+      this.completedLevels.push(this.currentLevel);
+      this.completedLevels.sort((a, b) => a - b);
+    }
+
+    this.gameWon = true;
+    this.inProgress = null;
+    this.hint = null;
+    this.hintCache = null;
+    this.invalid = null;
+    this.selectedTube = -1;
+    this.selectAnimProgress = 0;
+    this.lastResult = {
+      level: this.currentLevel,
+      moves: this.moves,
+      par,
+      stars: ev.stars,
+      bestMoves: ev.bestMoves,
+      bestStars: ev.bestStars,
+      isNewBest: ev.isNewBest,
+      firstClear: ev.firstClear,
+      isLastLevel: this.currentLevel === this.LEVELS.length - 1,
+    };
+
+    this.screen = SCREENS.WIN;
+    this.winAnimStartTime = this.now();
+    this.winAnimProgress = 0;
+    this.feedback.play('win');
+    this.feedback.vibrate('medium');
+    this.saveProgress();
     return true;
   }
 
   // ================================================================
-  // 撤销上一步
-  // ================================================================
-  undo() {
-    if (this.history.length === 0) return;
-    this.tubes = this.history.pop();
-    this.moves = Math.max(0, this.moves - 1);
-    this.selectedTube = -1;
-    this.selectAnimProgress = 0;
-    this.saveProgress();
-  }
-
-  // ================================================================
-  // 胜利判定
-  // ================================================================
-  checkWinCondition() {
-    const won = this.tubes.every(tube => {
-      if (tube.length === 0) return true;
-      if (tube.length === this.capacity && tube.every(c => c === tube[0])) return true;
-      return false;
-    });
-    if (won) {
-      this.gameWon = true;
-      this.winAnimStartTime = Date.now();
-      if (!this.completedLevels.includes(this.currentLevel)) this.completedLevels.push(this.currentLevel);
-      const key = String(this.currentLevel);
-      if (!this.bestMoves[key] || this.moves < this.bestMoves[key]) this.bestMoves[key] = this.moves;
-      this.saveProgress();
-    }
-  }
-
-  // ================================================================
-  // 游戏主循环
-  // ================================================================
-  gameLoop() {
-    this.update();
-    this.render();
-    requestAnimationFrame(() => this.gameLoop());
-  }
-
-  // ================================================================
-  // 更新状态（动画进度等）
+  // 每帧更新
   // ================================================================
   update() {
-    const now = Date.now();
+    const now = this.now();
 
-    // 胜利弹窗动画
-    if (this.gameWon && this.winAnimProgress < 1) {
+    if (this.screen === SCREENS.WIN && this.winAnimProgress < 1) {
       const elapsed = now - this.winAnimStartTime;
-      this.winAnimProgress = Math.min(1, elapsed / 500);
+      this.winAnimProgress = Math.min(1, elapsed / DESIGN.winAnimDuration);
     }
 
-    // 选中弹起动画
     if (this.selectedTube >= 0 && this.selectAnimProgress < 1) {
       const elapsed = now - this.selectAnimStartTime;
-      this.selectAnimProgress = Math.min(1, elapsed / this.DESIGN.selectAnimDuration);
+      this.selectAnimProgress = Math.min(1, elapsed / DESIGN.selectAnimDuration);
     }
 
-    // 倒水飞行动画
     if (this.pourAnim.active) {
       const elapsed = now - this.pourAnim.startTime;
-      this.pourAnim.progress = Math.min(1, elapsed / this.DESIGN.pourDuration);
-
-      // 动画结束
-      if (this.pourAnim.progress >= 1) {
-        // 水球到达目标，添加到目标杯
-        if (this._pourTarget) {
-          const { toIndex, color, count } = this._pourTarget;
-          for (let i = 0; i < count; i++) {
-            this.tubes[toIndex].push(color);
-          }
-          this._pourTarget = null;
-        }
-
-        this.pourAnim.active = false;
-        this.animating = false;
-        this.checkWinCondition();
-        if (!this.gameWon) this.saveProgress();
-      }
+      this.pourAnim.progress = Math.min(1, elapsed / DESIGN.pourDuration);
+      if (this.pourAnim.progress >= 1) this.finishPourAnimation();
     }
+
+    if (this.toast && now >= this.toast.until) this.toast = null;
+    if (this.invalid && now >= this.invalid.until) this.invalid = null;
   }
 
   // ================================================================
-  // 主渲染（委托给 Renderer）
+  // 渲染
   // ================================================================
   render() {
     const ctx = this.ctx;
     const cw = this.canvasWidth;
     const ch = this.canvasHeight;
     const r = this.renderer;
+    if (!ctx || !r) return;
 
     ctx.clearRect(0, 0, cw, ch);
     this.buttons = [];
-
-    // 1. 背景（渐变 + 气泡）
     r.drawBackground(cw, ch);
 
-    // 首页
-    if (this.screen === 'home') {
-      this.buttons.push(...r.drawHome(cw, ch, this.currentLevel, this.LEVELS.length, this.hasProgress));
+    if (this.screen === SCREENS.HOME) {
+      this.buttons = r.drawHome(cw, ch, {
+        currentLevel: this.getResumeLevel(),
+        totalLevels: this.LEVELS.length,
+        hasProgress: this.hasProgress,
+        completedCount: this.completedLevels.length,
+        totalStars: this.getTotalStars(),
+        maxStars: this.LEVELS.length * 3,
+        allCompleted: this.getAllCompleted(),
+        safeTop: this.safeTop,
+        safeBottom: this.safeBottom,
+      }) || [];
+      if (this.toast) r.drawToast(cw, ch, this.toast);
       return;
     }
 
-    // 2. 顶部信息栏
-    r.drawHeader(cw, this.currentLevel, this.moves);
+    if (this.screen === SCREENS.LEVEL_SELECT) {
+      this.buttons = r.drawLevelSelect(cw, ch, {
+        page: this.levelSelectPage,
+        perPage: DESIGN.levelSelectPerPage,
+        totalLevels: this.LEVELS.length,
+        currentLevel: this.getResumeLevel(),
+        unlockedCount: this.getUnlockedCount(),
+        completedLevels: this.completedLevels.slice(),
+        stars: this.stars,
+        allCompleted: this.getAllCompleted(),
+        safeTop: this.safeTop,
+        safeBottom: this.safeBottom,
+      }) || [];
+      if (this.toast) r.drawToast(cw, ch, this.toast);
+      return;
+    }
 
-    // 3. 杯子（带动画参数）
+    if (this.screen === SCREENS.SETTINGS) {
+      this.buttons = r.drawSettings(cw, ch, {
+        sound: this.settings.sound,
+        vibration: this.settings.vibration,
+        confirmClear: this.confirmClear,
+        completedCount: this.completedLevels.length,
+        totalStars: this.getTotalStars(),
+        safeTop: this.safeTop,
+        safeBottom: this.safeBottom,
+      }) || [];
+      if (this.toast) r.drawToast(cw, ch, this.toast);
+      return;
+    }
+
+    // 游戏 / 暂停 / 结算：绘制棋盘 + 覆盖层
+    const level = this.LEVELS[this.currentLevel];
+    const par = level && Number.isInteger(level.par) ? level.par : 0;
+    const best = this.bestMoves[String(this.currentLevel)];
+
+    const headerBtns = r.drawHeader(cw, ch, {
+      currentLevel: this.currentLevel,
+      totalLevels: this.LEVELS.length,
+      moves: this.moves,
+      par,
+      bestMoves: best !== undefined ? best : null,
+      safeTop: this.safeTop,
+    }) || [];
+    // 暂停 / 结算弹窗打开时，弹窗后的头部与底部栏只绘制、不响应点击
+    if (this.screen === SCREENS.GAME) {
+      this.buttons.push.apply(this.buttons, headerBtns);
+    }
+
     const layouts = this.getTubeLayout();
+    const invalidTube = this.invalid && this.now() < this.invalid.until ? this.invalid.tube : -1;
     r.drawTubes(
-      this.tubes, layouts, this.selectedTube,
+      this.tubes,
+      layouts,
+      this.selectedTube,
       this.selectAnimProgress,
       this.pourAnim,
-      this.capacity
+      this.capacity,
+      this.hint,
+      invalidTube
     );
 
-    // 4. 底部操作栏
-    const bottomBtns = r.drawBottomBar(cw, ch, this.history.length > 0);
-    this.buttons.push(...bottomBtns);
+    const bottomBtns = r.drawBottomBar(cw, ch, {
+      canUndo: this.history.length > 0,
+      hintEnabled: !this.animating,
+      hintActive: !!this.hint,
+      safeBottom: this.safeBottom,
+    }) || [];
+    if (this.screen === SCREENS.GAME) {
+      this.buttons.push.apply(this.buttons, bottomBtns);
+    }
 
-    // 5. 胜利弹窗
-    if (this.gameWon) {
-      const winBtns = r.drawWinOverlay(
-        cw, ch, this.winAnimProgress,
-        this.moves, this.currentLevel, this.LEVELS.length
-      );
-      this.buttons.push(...winBtns);
+    if (this.screen === SCREENS.PAUSE) {
+      const pauseBtns = r.drawPauseOverlay(cw, ch, {
+        currentLevel: this.currentLevel,
+        totalLevels: this.LEVELS.length,
+        moves: this.moves,
+        par,
+        safeTop: this.safeTop,
+        safeBottom: this.safeBottom,
+      }) || [];
+      this.buttons.push.apply(this.buttons, pauseBtns);
+    } else if (this.screen === SCREENS.WIN) {
+      const lr = this.lastResult || {
+        level: this.currentLevel,
+        moves: this.moves,
+        par,
+        stars: rating.starsForMoves(this.moves, par, DESIGN.twoStarFactor),
+        bestMoves: best !== undefined ? best : this.moves,
+        bestStars: this.stars[String(this.currentLevel)] || 1,
+        isNewBest: false,
+        firstClear: false,
+        isLastLevel: this.currentLevel === this.LEVELS.length - 1,
+      };
+      const progress = Math.max(0.001, Math.min(1, this.winAnimProgress));
+      const winBtns = r.drawWinOverlay(cw, ch, {
+        progress,
+        moves: lr.moves,
+        par: lr.par,
+        stars: lr.stars,
+        bestMoves: lr.bestMoves,
+        bestStars: lr.bestStars,
+        isNewBest: lr.isNewBest,
+        isLastLevel: lr.isLastLevel,
+        currentLevel: this.currentLevel,
+        totalLevels: this.LEVELS.length,
+        totalStars: this.getTotalStars(),
+        maxStars: this.LEVELS.length * 3,
+        completedCount: this.completedLevels.length,
+        safeTop: this.safeTop,
+        safeBottom: this.safeBottom,
+      }) || [];
+      this.buttons.push.apply(this.buttons, winBtns);
+    }
+
+    if (this.toast) r.drawToast(cw, ch, this.toast);
+  }
+
+  // ================================================================
+  // 主循环（可销毁，避免泄漏）
+  // ================================================================
+  startLoop() {
+    if (this._loopRunning || this._destroyed) return;
+    this._loopRunning = true;
+    this.gameLoop();
+  }
+
+  gameLoop() {
+    if (this._destroyed) {
+      this._loopRunning = false;
+      return;
+    }
+    this.update();
+    this.render();
+    this._loopHandle = this.raf(() => this.gameLoop());
+  }
+
+  destroy() {
+    this._destroyed = true;
+    this._loopRunning = false;
+    if (this._loopHandle && typeof cancelAnimationFrame === 'function') {
+      try {
+        cancelAnimationFrame(this._loopHandle);
+      } catch (e) {
+        // 忽略
+      }
+    }
+    if (this.feedback && typeof this.feedback.destroy === 'function') {
+      try {
+        this.feedback.destroy();
+      } catch (e) {
+        // 忽略
+      }
     }
   }
 }

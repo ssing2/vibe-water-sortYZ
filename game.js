@@ -1,11 +1,15 @@
 // =============================================================
-// 水排序杯子游戏（Water Sort Puzzle）— 微信小游戏入口
+// 倒水瓶挑战大师 — 微信小游戏入口
 // =============================================================
 // 模块结构：
-//   js/config.js     - 设计 tokens、颜色映射等常量配置
-//   js/levels.js     - 50 关 BFS 验证的关卡数据
-//   js/renderer.js   - Canvas 2D 渲染引擎（动画增强版）
-//   js/game-core.js  - 游戏核心类（状态管理、动画、交互、游戏循环）
+//   js/config.js     - 设计 tokens、颜色映射、关卡调色板
+//   js/levels.js     - 50 关（BFS 最短解 / 真实 par）固定数据
+//   js/solver.js     - BFS 最短解求解器与关卡校验（提示、离线验证共用）
+//   js/renderer.js   - Canvas 2D 渲染引擎（薄荷绿视觉、动画）
+//   js/game-core.js  - 游戏核心类（状态机、交互、动画、存档调度、提示）
+//   js/save.js       - 本地存档 v2（迁移、校验、安全读写）
+//   js/rating.js     - 三星评价纯函数
+//   js/feedback.js   - 音效（WebAudio 合成）与震动反馈
 // =============================================================
 
 const WaterSortGame = require('./js/game-core');

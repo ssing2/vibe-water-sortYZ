@@ -1,0 +1,1837 @@
+{
+  "generatedAt": "2026-12-24T15:12:09.582Z",
+  "levelFile": "js/levels.js",
+  "solver": {
+    "module": "js/solver.js",
+    "algorithm": "BFS",
+    "options": {
+      "maxNodes": 500000,
+      "maxTimeMs": 5000
+    }
+  },
+  "summary": {
+    "total": 50,
+    "expected": 50,
+    "passed": 50,
+    "failed": 0,
+    "allPassed": true,
+    "parMin": 3,
+    "parMax": 27,
+    "parRange": "3 – 27",
+    "parMatchesCount": 50,
+    "solutionValidCount": 50,
+    "timeoutCount": 0,
+    "unsolvableCount": 0,
+    "duplicateGroups": [],
+    "duplicateCount": 0,
+    "uniqueStates": 50,
+    "totalBfsNodes": 182451,
+    "totalBfsVisited": 184258,
+    "totalBfsElapsedMs": 572,
+    "totalElapsedMs": 591,
+    "segments": [
+      {
+        "name": "教学",
+        "from": 1,
+        "to": 5,
+        "rule": {
+          "colors": [
+            2,
+            3
+          ],
+          "capacity": [
+            4
+          ],
+          "emptyTubes": [
+            1,
+            2
+          ],
+          "par": [
+            3,
+            8
+          ]
+        },
+        "count": 5,
+        "passed": 5,
+        "parMin": 3,
+        "parMax": 7,
+        "parList": [
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "avgPar": 5,
+        "totalBfsNodes": 80,
+        "totalBfsVisited": 100,
+        "totalBfsElapsedMs": 1,
+        "parNonDecreasing": true
+      },
+      {
+        "name": "入门",
+        "from": 6,
+        "to": 10,
+        "rule": {
+          "colors": [
+            3,
+            4
+          ],
+          "capacity": [
+            4
+          ],
+          "emptyTubes": [
+            1,
+            2
+          ],
+          "par": [
+            8,
+            13
+          ]
+        },
+        "count": 5,
+        "passed": 5,
+        "parMin": 8,
+        "parMax": 12,
+        "parList": [
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "avgPar": 10,
+        "totalBfsNodes": 1118,
+        "totalBfsVisited": 1191,
+        "totalBfsElapsedMs": 8,
+        "parNonDecreasing": true
+      },
+      {
+        "name": "进阶",
+        "from": 11,
+        "to": 20,
+        "rule": {
+          "colors": [
+            4
+          ],
+          "capacity": [
+            4,
+            5
+          ],
+          "emptyTubes": [
+            1,
+            2
+          ],
+          "par": [
+            12,
+            20
+          ]
+        },
+        "count": 10,
+        "passed": 10,
+        "parMin": 12,
+        "parMax": 17,
+        "parList": [
+          12,
+          13,
+          13,
+          14,
+          14,
+          15,
+          15,
+          16,
+          16,
+          17
+        ],
+        "avgPar": 14.5,
+        "totalBfsNodes": 8591,
+        "totalBfsVisited": 8813,
+        "totalBfsElapsedMs": 44,
+        "parNonDecreasing": true
+      },
+      {
+        "name": "挑战",
+        "from": 21,
+        "to": 30,
+        "rule": {
+          "colors": [
+            4,
+            5
+          ],
+          "capacity": [
+            4,
+            5
+          ],
+          "emptyTubes": [
+            1,
+            2
+          ],
+          "par": [
+            16,
+            24
+          ]
+        },
+        "count": 10,
+        "passed": 10,
+        "parMin": 17,
+        "parMax": 20,
+        "parList": [
+          17,
+          17,
+          18,
+          18,
+          19,
+          19,
+          19,
+          20,
+          20,
+          20
+        ],
+        "avgPar": 18.7,
+        "totalBfsNodes": 32014,
+        "totalBfsVisited": 32448,
+        "totalBfsElapsedMs": 120,
+        "parNonDecreasing": true
+      },
+      {
+        "name": "高手",
+        "from": 31,
+        "to": 40,
+        "rule": {
+          "colors": [
+            5
+          ],
+          "capacity": [
+            4,
+            5
+          ],
+          "emptyTubes": [
+            1,
+            2
+          ],
+          "par": [
+            18,
+            28
+          ]
+        },
+        "count": 10,
+        "passed": 10,
+        "parMin": 20,
+        "parMax": 23,
+        "parList": [
+          20,
+          20,
+          21,
+          21,
+          21,
+          22,
+          22,
+          22,
+          23,
+          23
+        ],
+        "avgPar": 21.5,
+        "totalBfsNodes": 49365,
+        "totalBfsVisited": 49738,
+        "totalBfsElapsedMs": 124,
+        "parNonDecreasing": true
+      },
+      {
+        "name": "大师",
+        "from": 41,
+        "to": 50,
+        "rule": {
+          "colors": [
+            5,
+            6
+          ],
+          "capacity": [
+            4,
+            5
+          ],
+          "emptyTubes": [
+            2
+          ],
+          "par": [
+            22,
+            35
+          ]
+        },
+        "count": 10,
+        "passed": 10,
+        "parMin": 23,
+        "parMax": 27,
+        "parList": [
+          23,
+          23,
+          24,
+          24,
+          25,
+          25,
+          26,
+          26,
+          27,
+          27
+        ],
+        "avgPar": 25,
+        "totalBfsNodes": 91283,
+        "totalBfsVisited": 91968,
+        "totalBfsElapsedMs": 275,
+        "parNonDecreasing": true
+      }
+    ],
+    "failureReasons": []
+  },
+  "levels": [
+    {
+      "id": 1,
+      "index": 0,
+      "label": "教学",
+      "colors": 2,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 4,
+      "totalCells": 8,
+      "par": 3,
+      "solutionLength": 3,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 3,
+        "parMatches": true,
+        "nodes": 4,
+        "visited": 6,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 3,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 2,
+      "index": 1,
+      "label": "教学",
+      "colors": 2,
+      "capacity": 4,
+      "emptyTubes": 1,
+      "tubeCount": 3,
+      "totalCells": 8,
+      "par": 4,
+      "solutionLength": 4,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 4,
+        "parMatches": true,
+        "nodes": 6,
+        "visited": 8,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 4,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 3,
+      "index": 2,
+      "label": "教学",
+      "colors": 3,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 5,
+      "totalCells": 12,
+      "par": 5,
+      "solutionLength": 5,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 5,
+        "parMatches": true,
+        "nodes": 25,
+        "visited": 34,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 5,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 4,
+      "index": 3,
+      "label": "教学",
+      "colors": 3,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 5,
+      "totalCells": 12,
+      "par": 6,
+      "solutionLength": 6,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 6,
+        "parMatches": true,
+        "nodes": 32,
+        "visited": 36,
+        "elapsedMs": 1
+      },
+      "solution": {
+        "length": 6,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 5,
+      "index": 4,
+      "label": "教学",
+      "colors": 3,
+      "capacity": 4,
+      "emptyTubes": 1,
+      "tubeCount": 4,
+      "totalCells": 12,
+      "par": 7,
+      "solutionLength": 7,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 7,
+        "parMatches": true,
+        "nodes": 13,
+        "visited": 16,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 7,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 6,
+      "index": 5,
+      "label": "入门",
+      "colors": 3,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 5,
+      "totalCells": 12,
+      "par": 8,
+      "solutionLength": 8,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 8,
+        "parMatches": true,
+        "nodes": 163,
+        "visited": 177,
+        "elapsedMs": 1
+      },
+      "solution": {
+        "length": 8,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 7,
+      "index": 6,
+      "label": "入门",
+      "colors": 3,
+      "capacity": 4,
+      "emptyTubes": 1,
+      "tubeCount": 4,
+      "totalCells": 12,
+      "par": 9,
+      "solutionLength": 9,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 9,
+        "parMatches": true,
+        "nodes": 23,
+        "visited": 26,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 9,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 8,
+      "index": 7,
+      "label": "入门",
+      "colors": 4,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 16,
+      "par": 10,
+      "solutionLength": 10,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 10,
+        "parMatches": true,
+        "nodes": 466,
+        "visited": 510,
+        "elapsedMs": 4
+      },
+      "solution": {
+        "length": 10,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 9,
+      "index": 8,
+      "label": "入门",
+      "colors": 4,
+      "capacity": 4,
+      "emptyTubes": 1,
+      "tubeCount": 5,
+      "totalCells": 16,
+      "par": 11,
+      "solutionLength": 11,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 11,
+        "parMatches": true,
+        "nodes": 71,
+        "visited": 72,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 11,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 10,
+      "index": 9,
+      "label": "入门",
+      "colors": 4,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 16,
+      "par": 12,
+      "solutionLength": 12,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 12,
+        "parMatches": true,
+        "nodes": 395,
+        "visited": 406,
+        "elapsedMs": 3
+      },
+      "solution": {
+        "length": 12,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 11,
+      "index": 10,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 16,
+      "par": 12,
+      "solutionLength": 12,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 12,
+        "parMatches": true,
+        "nodes": 787,
+        "visited": 814,
+        "elapsedMs": 2
+      },
+      "solution": {
+        "length": 12,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 12,
+      "index": 11,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 4,
+      "emptyTubes": 1,
+      "tubeCount": 5,
+      "totalCells": 16,
+      "par": 13,
+      "solutionLength": 13,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 13,
+        "parMatches": true,
+        "nodes": 43,
+        "visited": 45,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 13,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 13,
+      "index": 12,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 20,
+      "par": 13,
+      "solutionLength": 13,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 13,
+        "parMatches": true,
+        "nodes": 850,
+        "visited": 893,
+        "elapsedMs": 2
+      },
+      "solution": {
+        "length": 13,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 14,
+      "index": 13,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 1,
+      "tubeCount": 5,
+      "totalCells": 20,
+      "par": 14,
+      "solutionLength": 14,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 14,
+        "parMatches": true,
+        "nodes": 34,
+        "visited": 37,
+        "elapsedMs": 1
+      },
+      "solution": {
+        "length": 14,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 15,
+      "index": 14,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 20,
+      "par": 14,
+      "solutionLength": 14,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 14,
+        "parMatches": true,
+        "nodes": 1351,
+        "visited": 1384,
+        "elapsedMs": 7
+      },
+      "solution": {
+        "length": 14,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 16,
+      "index": 15,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 20,
+      "par": 15,
+      "solutionLength": 15,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 15,
+        "parMatches": true,
+        "nodes": 1205,
+        "visited": 1236,
+        "elapsedMs": 9
+      },
+      "solution": {
+        "length": 15,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 17,
+      "index": 16,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 1,
+      "tubeCount": 5,
+      "totalCells": 20,
+      "par": 15,
+      "solutionLength": 15,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 15,
+        "parMatches": true,
+        "nodes": 40,
+        "visited": 44,
+        "elapsedMs": 0
+      },
+      "solution": {
+        "length": 15,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 18,
+      "index": 17,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 20,
+      "par": 16,
+      "solutionLength": 16,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 16,
+        "parMatches": true,
+        "nodes": 1757,
+        "visited": 1795,
+        "elapsedMs": 11
+      },
+      "solution": {
+        "length": 16,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 19,
+      "index": 18,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 20,
+      "par": 16,
+      "solutionLength": 16,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 16,
+        "parMatches": true,
+        "nodes": 918,
+        "visited": 940,
+        "elapsedMs": 4
+      },
+      "solution": {
+        "length": 16,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 20,
+      "index": 19,
+      "label": "进阶",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 20,
+      "par": 17,
+      "solutionLength": 17,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 17,
+        "parMatches": true,
+        "nodes": 1606,
+        "visited": 1625,
+        "elapsedMs": 8
+      },
+      "solution": {
+        "length": 17,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 21,
+      "index": 20,
+      "label": "挑战",
+      "colors": 4,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 6,
+      "totalCells": 20,
+      "par": 17,
+      "solutionLength": 17,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 17,
+        "parMatches": true,
+        "nodes": 2136,
+        "visited": 2159,
+        "elapsedMs": 18
+      },
+      "solution": {
+        "length": 17,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 22,
+      "index": 21,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 20,
+      "par": 17,
+      "solutionLength": 17,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 17,
+        "parMatches": true,
+        "nodes": 2116,
+        "visited": 2142,
+        "elapsedMs": 8
+      },
+      "solution": {
+        "length": 17,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 23,
+      "index": 22,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 4,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 20,
+      "par": 18,
+      "solutionLength": 18,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 18,
+        "parMatches": true,
+        "nodes": 1107,
+        "visited": 1127,
+        "elapsedMs": 6
+      },
+      "solution": {
+        "length": 18,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 24,
+      "index": 23,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 18,
+      "solutionLength": 18,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 18,
+        "parMatches": true,
+        "nodes": 2261,
+        "visited": 2298,
+        "elapsedMs": 16
+      },
+      "solution": {
+        "length": 18,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 25,
+      "index": 24,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 19,
+      "solutionLength": 19,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 19,
+        "parMatches": true,
+        "nodes": 2946,
+        "visited": 3022,
+        "elapsedMs": 14
+      },
+      "solution": {
+        "length": 19,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 26,
+      "index": 25,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 19,
+      "solutionLength": 19,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 19,
+        "parMatches": true,
+        "nodes": 4136,
+        "visited": 4191,
+        "elapsedMs": 12
+      },
+      "solution": {
+        "length": 19,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 27,
+      "index": 26,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 19,
+      "solutionLength": 19,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 19,
+        "parMatches": true,
+        "nodes": 3196,
+        "visited": 3228,
+        "elapsedMs": 9
+      },
+      "solution": {
+        "length": 19,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 28,
+      "index": 27,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 20,
+      "solutionLength": 20,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 20,
+        "parMatches": true,
+        "nodes": 4516,
+        "visited": 4581,
+        "elapsedMs": 12
+      },
+      "solution": {
+        "length": 20,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 29,
+      "index": 28,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 20,
+      "solutionLength": 20,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 20,
+        "parMatches": true,
+        "nodes": 3209,
+        "visited": 3250,
+        "elapsedMs": 7
+      },
+      "solution": {
+        "length": 20,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 30,
+      "index": 29,
+      "label": "挑战",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 20,
+      "solutionLength": 20,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 20,
+        "parMatches": true,
+        "nodes": 6391,
+        "visited": 6450,
+        "elapsedMs": 18
+      },
+      "solution": {
+        "length": 20,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 31,
+      "index": 30,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 20,
+      "solutionLength": 20,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 20,
+        "parMatches": true,
+        "nodes": 3190,
+        "visited": 3210,
+        "elapsedMs": 8
+      },
+      "solution": {
+        "length": 20,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 32,
+      "index": 31,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 20,
+      "solutionLength": 20,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 20,
+        "parMatches": true,
+        "nodes": 2825,
+        "visited": 2865,
+        "elapsedMs": 7
+      },
+      "solution": {
+        "length": 20,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 33,
+      "index": 32,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 21,
+      "solutionLength": 21,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 21,
+        "parMatches": true,
+        "nodes": 3083,
+        "visited": 3124,
+        "elapsedMs": 7
+      },
+      "solution": {
+        "length": 21,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 34,
+      "index": 33,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 21,
+      "solutionLength": 21,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 21,
+        "parMatches": true,
+        "nodes": 6743,
+        "visited": 6779,
+        "elapsedMs": 18
+      },
+      "solution": {
+        "length": 21,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 35,
+      "index": 34,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 21,
+      "solutionLength": 21,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 21,
+        "parMatches": true,
+        "nodes": 5807,
+        "visited": 5874,
+        "elapsedMs": 14
+      },
+      "solution": {
+        "length": 21,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 36,
+      "index": 35,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 22,
+      "solutionLength": 22,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 22,
+        "parMatches": true,
+        "nodes": 4793,
+        "visited": 4824,
+        "elapsedMs": 11
+      },
+      "solution": {
+        "length": 22,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 37,
+      "index": 36,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 22,
+      "solutionLength": 22,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 22,
+        "parMatches": true,
+        "nodes": 5596,
+        "visited": 5634,
+        "elapsedMs": 14
+      },
+      "solution": {
+        "length": 22,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 38,
+      "index": 37,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 22,
+      "solutionLength": 22,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 22,
+        "parMatches": true,
+        "nodes": 5137,
+        "visited": 5181,
+        "elapsedMs": 13
+      },
+      "solution": {
+        "length": 22,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 39,
+      "index": 38,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 23,
+      "solutionLength": 23,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 23,
+        "parMatches": true,
+        "nodes": 6293,
+        "visited": 6323,
+        "elapsedMs": 15
+      },
+      "solution": {
+        "length": 23,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 40,
+      "index": 39,
+      "label": "高手",
+      "colors": 5,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 7,
+      "totalCells": 25,
+      "par": 23,
+      "solutionLength": 23,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 23,
+        "parMatches": true,
+        "nodes": 5898,
+        "visited": 5924,
+        "elapsedMs": 17
+      },
+      "solution": {
+        "length": 23,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 41,
+      "index": 40,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 23,
+      "solutionLength": 23,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 23,
+        "parMatches": true,
+        "nodes": 7680,
+        "visited": 7765,
+        "elapsedMs": 24
+      },
+      "solution": {
+        "length": 23,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 42,
+      "index": 41,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 23,
+      "solutionLength": 23,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 23,
+        "parMatches": true,
+        "nodes": 9256,
+        "visited": 9341,
+        "elapsedMs": 28
+      },
+      "solution": {
+        "length": 23,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 43,
+      "index": 42,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 24,
+      "solutionLength": 24,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 24,
+        "parMatches": true,
+        "nodes": 9091,
+        "visited": 9140,
+        "elapsedMs": 32
+      },
+      "solution": {
+        "length": 24,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 44,
+      "index": 43,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 24,
+      "solutionLength": 24,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 24,
+        "parMatches": true,
+        "nodes": 6812,
+        "visited": 6921,
+        "elapsedMs": 19
+      },
+      "solution": {
+        "length": 24,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 45,
+      "index": 44,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 25,
+      "solutionLength": 25,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 25,
+        "parMatches": true,
+        "nodes": 8735,
+        "visited": 8774,
+        "elapsedMs": 24
+      },
+      "solution": {
+        "length": 25,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 46,
+      "index": 45,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 25,
+      "solutionLength": 25,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 25,
+        "parMatches": true,
+        "nodes": 9042,
+        "visited": 9158,
+        "elapsedMs": 26
+      },
+      "solution": {
+        "length": 25,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 47,
+      "index": 46,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 26,
+      "solutionLength": 26,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 26,
+        "parMatches": true,
+        "nodes": 9125,
+        "visited": 9170,
+        "elapsedMs": 27
+      },
+      "solution": {
+        "length": 26,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 48,
+      "index": 47,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 26,
+      "solutionLength": 26,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 26,
+        "parMatches": true,
+        "nodes": 10850,
+        "visited": 10923,
+        "elapsedMs": 35
+      },
+      "solution": {
+        "length": 26,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 49,
+      "index": 48,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 27,
+      "solutionLength": 27,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 27,
+        "parMatches": true,
+        "nodes": 6874,
+        "visited": 6910,
+        "elapsedMs": 20
+      },
+      "solution": {
+        "length": 27,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "id": 50,
+      "index": 49,
+      "label": "大师",
+      "colors": 6,
+      "capacity": 5,
+      "emptyTubes": 2,
+      "tubeCount": 8,
+      "totalCells": 30,
+      "par": 27,
+      "solutionLength": 27,
+      "bfsStatus": "有解",
+      "bfs": {
+        "solvable": true,
+        "minSteps": 27,
+        "parMatches": true,
+        "nodes": 13818,
+        "visited": 13866,
+        "elapsedMs": 40
+      },
+      "solution": {
+        "length": 27,
+        "matchesPar": true,
+        "allLegal": true,
+        "solved": true,
+        "error": null
+      },
+      "passed": true,
+      "errors": [],
+      "warnings": []
+    }
+  ]
+}

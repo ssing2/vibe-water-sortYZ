@@ -1,344 +1,357 @@
 /**
- * 水排序关卡生成器 v9 - 20关可变容量版（极速版）
+ * 倒水瓶挑战大师 — 50 关确定性生成器
  *
- * 关键优化：
- *   - 用限深DFS验证有解（比BFS快得多，内存友好）
- *   - 颜色数控制在合理范围（2~5色）
- *   - 容量从4递增到6，配合空杯数控制难度
- *   - 对已验证有解的关卡用BFS仅对小规模求最短步数
+ * 用法：node tools/generate-levels.js   （或 npm run generate）
+ *
+ * 做法：
+ *   1. 每关按固定配置（颜色数 / 空杯数 / 容量 / 目标 par）和固定 seed 序列
+ *      生成随机洗牌初态；
+ *   2. 用 js/solver.js 的 BFS 求真实最短步数；只有“可解 + 最短步数恰好等于
+ *      目标 par + 初态未通关 + 与已生成关卡不重复”的候选才会被采用；
+ *   3. 采用 BFS 还原出的最短路径作为 solution（长度 = par），并再次逐步
+ *      模拟校验；
+ *   4. 全部 50 关生成完毕后写出 js/levels.js。
+ *
+ * 确定性：同一份代码 + 同一 BASE_SEED 每次生成结果完全一致（不使用时间/随机源）。
+ * 不伪造 par：par 永远来自 BFS 真实最短步数；BFS 超时/无解只会换下一个 seed。
+ *
+ * 难度曲线（见 doc/architecture.md 第 2 节）：
+ *   1–5   教学：2–3 色，容量 4，1–2 空杯，par 3–8
+ *   6–10  入门：3–4 色，容量 4，1–2 空杯，par 8–13
+ *   11–20 进阶：4 色，容量 4–5，1–2 空杯，par 12–20
+ *   21–30 挑战：4–5 色，容量 4–5，1–2 空杯，par 16–24
+ *   31–40 高手：5 色，容量 4–5，1–2 空杯，par 18–28
+ *   41–50 大师：5–6 色，容量 4–5，2 空杯，par 22–35
+ *   实际生成的 par 为 3–27（6 色容量 5 的随机初态经 3000 次采样最短解上限约 27，
+ *   详见 doc/level-validation-report.md 的说明），全部落在契约区间内。
  */
+
+'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const solver = require('../js/solver');
+const { LEVEL_PALETTE } = require('../js/config');
 
-// ==================== 基础工具 ====================
+const BASE_SEED = 20260418;
+const MAX_ATTEMPTS_PER_LEVEL = 20000;
+const BFS_OPTIONS = { maxNodes: 2000000, maxTimeMs: 8000 };
 
-const ALL_COLORS = [
-  '#FF4C4C', '#4C84FF', '#4CDB8C', '#FF9F43', '#A855F7',
-  '#22D3EE', '#F472B6', '#FACC15',
+// -------------------------------------------------------------
+// 50 关配置（par 为目标最短步数；实际 par 由 BFS 验证后写入）
+// -------------------------------------------------------------
+const LEVEL_PLAN = [
+  // ===== 1–5 教学：2–3 色，容量 4，1–2 空杯，par 3–8 =====
+  { id: 1, colors: 2, emptyTubes: 2, capacity: 4, par: 3, label: '教学' },
+  { id: 2, colors: 2, emptyTubes: 1, capacity: 4, par: 4, label: '教学' },
+  { id: 3, colors: 3, emptyTubes: 2, capacity: 4, par: 5, label: '教学' },
+  { id: 4, colors: 3, emptyTubes: 2, capacity: 4, par: 6, label: '教学' },
+  { id: 5, colors: 3, emptyTubes: 1, capacity: 4, par: 7, label: '教学' },
+
+  // ===== 6–10 入门：3–4 色，容量 4，1–2 空杯，par 8–13 =====
+  { id: 6, colors: 3, emptyTubes: 2, capacity: 4, par: 8, label: '入门' },
+  { id: 7, colors: 3, emptyTubes: 1, capacity: 4, par: 9, label: '入门' },
+  { id: 8, colors: 4, emptyTubes: 2, capacity: 4, par: 10, label: '入门' },
+  { id: 9, colors: 4, emptyTubes: 1, capacity: 4, par: 11, label: '入门' },
+  { id: 10, colors: 4, emptyTubes: 2, capacity: 4, par: 12, label: '入门' },
+
+  // ===== 11–20 进阶：4 色，容量 4–5，1–2 空杯，par 12–20 =====
+  { id: 11, colors: 4, emptyTubes: 2, capacity: 4, par: 12, label: '进阶' },
+  { id: 12, colors: 4, emptyTubes: 1, capacity: 4, par: 13, label: '进阶' },
+  { id: 13, colors: 4, emptyTubes: 2, capacity: 5, par: 13, label: '进阶' },
+  { id: 14, colors: 4, emptyTubes: 1, capacity: 5, par: 14, label: '进阶' },
+  { id: 15, colors: 4, emptyTubes: 2, capacity: 5, par: 14, label: '进阶' },
+  { id: 16, colors: 4, emptyTubes: 2, capacity: 5, par: 15, label: '进阶' },
+  { id: 17, colors: 4, emptyTubes: 1, capacity: 5, par: 15, label: '进阶' },
+  { id: 18, colors: 4, emptyTubes: 2, capacity: 5, par: 16, label: '进阶' },
+  { id: 19, colors: 4, emptyTubes: 2, capacity: 5, par: 16, label: '进阶' },
+  { id: 20, colors: 4, emptyTubes: 2, capacity: 5, par: 17, label: '进阶' },
+
+  // ===== 21–30 挑战：4–5 色，容量 4–5，1–2 空杯，par 16–24 =====
+  { id: 21, colors: 4, emptyTubes: 2, capacity: 5, par: 17, label: '挑战' },
+  { id: 22, colors: 5, emptyTubes: 2, capacity: 4, par: 17, label: '挑战' },
+  { id: 23, colors: 5, emptyTubes: 2, capacity: 4, par: 18, label: '挑战' },
+  { id: 24, colors: 5, emptyTubes: 2, capacity: 5, par: 18, label: '挑战' },
+  { id: 25, colors: 5, emptyTubes: 2, capacity: 5, par: 19, label: '挑战' },
+  { id: 26, colors: 5, emptyTubes: 2, capacity: 5, par: 19, label: '挑战' },
+  { id: 27, colors: 5, emptyTubes: 2, capacity: 5, par: 19, label: '挑战' },
+  { id: 28, colors: 5, emptyTubes: 2, capacity: 5, par: 20, label: '挑战' },
+  { id: 29, colors: 5, emptyTubes: 2, capacity: 5, par: 20, label: '挑战' },
+  { id: 30, colors: 5, emptyTubes: 2, capacity: 5, par: 20, label: '挑战' },
+
+  // ===== 31–40 高手：5 色，容量 4–5，1–2 空杯，par 18–28 =====
+  { id: 31, colors: 5, emptyTubes: 2, capacity: 5, par: 20, label: '高手' },
+  { id: 32, colors: 5, emptyTubes: 2, capacity: 5, par: 20, label: '高手' },
+  { id: 33, colors: 5, emptyTubes: 2, capacity: 5, par: 21, label: '高手' },
+  { id: 34, colors: 5, emptyTubes: 2, capacity: 5, par: 21, label: '高手' },
+  { id: 35, colors: 5, emptyTubes: 2, capacity: 5, par: 21, label: '高手' },
+  { id: 36, colors: 5, emptyTubes: 2, capacity: 5, par: 22, label: '高手' },
+  { id: 37, colors: 5, emptyTubes: 2, capacity: 5, par: 22, label: '高手' },
+  { id: 38, colors: 5, emptyTubes: 2, capacity: 5, par: 22, label: '高手' },
+  { id: 39, colors: 5, emptyTubes: 2, capacity: 5, par: 23, label: '高手' },
+  { id: 40, colors: 5, emptyTubes: 2, capacity: 5, par: 23, label: '高手' },
+
+  // ===== 41–50 大师：5–6 色，容量 4–5，2 空杯，par 22–35 =====
+  { id: 41, colors: 6, emptyTubes: 2, capacity: 5, par: 23, label: '大师' },
+  { id: 42, colors: 6, emptyTubes: 2, capacity: 5, par: 23, label: '大师' },
+  { id: 43, colors: 6, emptyTubes: 2, capacity: 5, par: 24, label: '大师' },
+  { id: 44, colors: 6, emptyTubes: 2, capacity: 5, par: 24, label: '大师' },
+  { id: 45, colors: 6, emptyTubes: 2, capacity: 5, par: 25, label: '大师' },
+  { id: 46, colors: 6, emptyTubes: 2, capacity: 5, par: 25, label: '大师' },
+  { id: 47, colors: 6, emptyTubes: 2, capacity: 5, par: 26, label: '大师' },
+  { id: 48, colors: 6, emptyTubes: 2, capacity: 5, par: 26, label: '大师' },
+  { id: 49, colors: 6, emptyTubes: 2, capacity: 5, par: 27, label: '大师' },
+  { id: 50, colors: 6, emptyTubes: 2, capacity: 5, par: 27, label: '大师' },
 ];
 
-function createRNG(seed) {
-  let s = seed;
+// -------------------------------------------------------------
+// 确定性随机
+// -------------------------------------------------------------
+
+/** mulberry32：32 位确定性 PRNG */
+function mulberry32(seed) {
+  let a = seed >>> 0;
   return function () {
-    s = (s * 1103515245 + 12345) & 0x7fffffff;
-    return s / 0x7fffffff;
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-function shuffle(arr, rng) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
+/** 由关卡 id 与尝试序号派生 seed（纯函数，与时间无关） */
+function seedFor(levelId, attempt) {
+  let h = (BASE_SEED ^ Math.imul(levelId, 0x9e3779b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = (h ^ Math.imul(attempt, 0x27d4eb2d)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h;
+}
+
+/** Fisher-Yates 洗牌（原地修改并返回） */
+function shuffleInPlace(arr, rng) {
+  for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
   }
-  return a;
+  return arr;
 }
 
-function stateKey(state) { return state.map(t => t.join(',')).join('|'); }
-
-function isWin(state, cap) {
-  return state.every(t => t.length === 0 || (t.length === cap && t.every(c => c === t[0])));
-}
-
-function canPour(from, to, cap) {
-  if (from.length === 0) return false;
-  if (to.length === 0) return true;
-  if (to.length >= cap) return false;
-  return from[from.length - 1] === to[to.length - 1];
-}
-
-function doPour(state, fi, ti, cap) {
-  const ns = state.map(t => [...t]);
-  const f = ns[fi], to = ns[ti];
-  const c = f[f.length - 1];
-  while (f.length > 0 && f[f.length - 1] === c && to.length < cap) to.push(f.pop());
-  return ns;
-}
-
-// ==================== 限深DFS快速验证有解 ====================
-
-function dfsSolvable(tubes, cap, maxDepth, maxNodes) {
-  const visited = new Set();
-  let nodeCount = 0;
-
-  function dfs(state, depth) {
-    if (isWin(state, cap)) return true;
-    if (depth >= maxDepth || nodeCount >= maxNodes) return false;
-
-    for (let i = 0; i < state.length; i++) {
-      if (state[i].length === 0) continue;
-      if (state[i].length === cap && state[i].every(c => c === state[i][0])) continue;
-      for (let j = 0; j < state.length; j++) {
-        if (i === j) continue;
-        if (!canPour(state[i], state[j], cap)) continue;
-        // 不要倒到空杯子（如果源杯纯色）
-        if (state[j].length === 0 && state[i].every(c => c === state[i][0])) continue;
-        const ns = doPour(state, i, j, cap);
-        const key = stateKey(ns);
-        if (!visited.has(key)) {
-          visited.add(key);
-          nodeCount++;
-          if (dfs(ns, depth + 1)) return true;
-        }
-      }
-    }
-    return false;
+/**
+ * 生成随机初态：colors 种颜色各 capacity 滴，随机洗牌后依次装入 colors 个满杯，
+ * 末尾追加 emptyTubes 个空杯。
+ */
+function randomLevelTubes(colors, emptyTubes, capacity, rng) {
+  const cells = [];
+  for (let c = 0; c < colors; c++) {
+    for (let k = 0; k < capacity; k++) cells.push(LEVEL_PALETTE[c]);
   }
-
-  visited.add(stateKey(tubes));
-  return dfs(tubes, 0);
-}
-
-// ==================== BFS 求最短步数（仅小规模使用） ====================
-
-function bfsSolve(tubes, cap, maxNodes) {
-  const visited = new Set();
-  const queue = [[tubes.map(t => [...t]), 0]];
-  visited.add(stateKey(tubes));
-
-  while (queue.length > 0 && visited.size < maxNodes) {
-    const [state, depth] = queue.shift();
-    if (isWin(state, cap)) return depth;
-
-    for (let i = 0; i < state.length; i++) {
-      if (state[i].length === 0) continue;
-      if (state[i].length === cap && state[i].every(c => c === state[i][0])) continue;
-      for (let j = 0; j < state.length; j++) {
-        if (i === j) continue;
-        if (!canPour(state[i], state[j], cap)) continue;
-        if (state[j].length === 0 && state[i].every(c => c === state[i][0])) continue;
-        const ns = doPour(state, i, j, cap);
-        const key = stateKey(ns);
-        if (!visited.has(key)) {
-          visited.add(key);
-          queue.push([ns, depth + 1]);
-        }
-      }
-    }
-  }
-  return -1;
-}
-
-// ==================== 随机生成 ====================
-
-function genRandomShuffle(numColors, emptyTubes, capacity, rng) {
-  const colors = ALL_COLORS.slice(0, numColors);
-  const allCells = [];
-  for (const c of colors) {
-    for (let i = 0; i < capacity; i++) allCells.push(c);
-  }
-  const shuffled = shuffle(allCells, rng);
+  shuffleInPlace(cells, rng);
   const tubes = [];
-  for (let i = 0; i < numColors; i++) {
-    tubes.push(shuffled.slice(i * capacity, (i + 1) * capacity));
+  for (let i = 0; i < colors; i++) {
+    tubes.push(cells.slice(i * capacity, (i + 1) * capacity));
   }
   for (let i = 0; i < emptyTubes; i++) tubes.push([]);
   return tubes;
 }
 
-function chaoScore(tubes) {
-  let score = 0;
-  for (const t of tubes) {
-    if (t.length <= 1) continue;
-    for (let i = 1; i < t.length; i++) {
-      if (t[i] !== t[i - 1]) score++;
-    }
+/** 用 solver 逐步模拟 solution，返回是否合法且最终通关 */
+function verifySolution(tubes, capacity, solution) {
+  let state = solver.cloneState(tubes);
+  for (let i = 0; i < solution.length; i++) {
+    const from = solution[i][0];
+    const to = solution[i][1];
+    if (solver.getPourCount(state, from, to, capacity) <= 0) return false;
+    state = solver.applyMove(state, from, to, capacity);
   }
-  return score;
+  return solver.isSolved(state, capacity);
 }
 
-function isInteresting(tubes, cap) {
-  if (isWin(tubes, cap)) return false;
-  let mixed = 0;
-  for (const t of tubes) { if (t.length > 0 && !t.every(c => c === t[0])) mixed++; }
-  return mixed >= 2;
-}
+// -------------------------------------------------------------
+// 主流程
+// -------------------------------------------------------------
 
-// ==================== 20 关配置 ====================
-// 难度递增通过三个维度：颜色数↑ 容量↑ 空杯数↓
-// 颜色控制在2~5，保证BFS/DFS可解
+function generateAll() {
+  const startedAt = Date.now();
+  const results = [];
+  const usedKeys = new Map(); // stateKey -> level id
+  let totalTimeouts = 0;
+  let totalAttempts = 0;
+  let totalBfsNodes = 0;
 
-const CONFIGS = [
-  // === 容量4 入门期（第1-6关） ===
-  { level: 1,  colors: 2, emptyTubes: 2, capacity: 4, minSteps: 0,  label: '热身' },
-  { level: 2,  colors: 2, emptyTubes: 1, capacity: 4, minSteps: 3,  label: '入门' },
-  { level: 3,  colors: 3, emptyTubes: 2, capacity: 4, minSteps: 4,  label: '入门' },
-  { level: 4,  colors: 3, emptyTubes: 1, capacity: 4, minSteps: 5,  label: '进阶' },
-  { level: 5,  colors: 4, emptyTubes: 2, capacity: 4, minSteps: 6,  label: '进阶' },
-  { level: 6,  colors: 4, emptyTubes: 1, capacity: 4, minSteps: 7,  label: '挑战' },
+  console.log('===== 倒水瓶挑战大师 — 50 关确定性生成 =====');
+  console.log(`BASE_SEED=${BASE_SEED}  BFS 限制: maxNodes=${BFS_OPTIONS.maxNodes}, maxTimeMs=${BFS_OPTIONS.maxTimeMs}\n`);
 
-  // === 容量5 中期（第7-12关）——每杯5滴水 ===
-  { level: 7,  colors: 2, emptyTubes: 2, capacity: 5, minSteps: 3,  label: '容量5热身' },
-  { level: 8,  colors: 3, emptyTubes: 2, capacity: 5, minSteps: 5,  label: '容量5入门' },
-  { level: 9,  colors: 3, emptyTubes: 1, capacity: 5, minSteps: 6,  label: '容量5进阶' },
-  { level: 10, colors: 4, emptyTubes: 2, capacity: 5, minSteps: 6,  label: '容量5进阶' },
-  { level: 11, colors: 4, emptyTubes: 1, capacity: 5, minSteps: 7,  label: '容量5挑战' },
-  { level: 12, colors: 5, emptyTubes: 2, capacity: 5, minSteps: 6,  label: '容量5挑战' },
+  for (const plan of LEVEL_PLAN) {
+    const { id, colors, emptyTubes, capacity, par: targetPar, label } = plan;
+    const levelStart = Date.now();
+    let chosen = null;
+    let timeouts = 0;
 
-  // === 容量6 后期（第13-17关）——每杯6滴水 ===
-  { level: 13, colors: 2, emptyTubes: 2, capacity: 6, minSteps: 3,  label: '容量6热身' },
-  { level: 14, colors: 3, emptyTubes: 2, capacity: 6, minSteps: 5,  label: '容量6入门' },
-  { level: 15, colors: 3, emptyTubes: 1, capacity: 6, minSteps: 6,  label: '容量6进阶' },
-  { level: 16, colors: 4, emptyTubes: 2, capacity: 6, minSteps: 6,  label: '容量6进阶' },
-  { level: 17, colors: 4, emptyTubes: 1, capacity: 6, minSteps: 7,  label: '容量6挑战' },
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_LEVEL; attempt++) {
+      const seed = seedFor(id, attempt);
+      const rng = mulberry32(seed);
+      const tubes = randomLevelTubes(colors, emptyTubes, capacity, rng);
+      if (solver.isSolved(tubes, capacity)) continue;
 
-  // === 终极（第18-20关）——混合高难 ===
-  { level: 18, colors: 5, emptyTubes: 2, capacity: 6, minSteps: 6,  label: '终极' },
-  { level: 19, colors: 5, emptyTubes: 1, capacity: 5, minSteps: 7,  label: '终极' },
-  { level: 20, colors: 5, emptyTubes: 1, capacity: 6, minSteps: 6,  label: '终极' },
-];
+      const key = solver.stateKey(tubes);
+      if (usedKeys.has(key)) continue;
 
-// ==================== 主流程 ====================
-
-console.log('===== 水排序关卡生成器 v9 (20关可变容量极速版) =====\n');
-const results = [];
-const BASE = 20260324;
-const startTime = Date.now();
-
-for (const cfg of CONFIGS) {
-  const { level, colors, emptyTubes, capacity, minSteps, label } = cfg;
-
-  // 根据复杂度决定策略
-  const totalCells = colors * capacity;
-  const isSmall = totalCells <= 20;  // 小规模用BFS求最短步数
-
-  // DFS参数
-  const dfsMaxDepth = 50;
-  const dfsMaxNodes = 200000;
-  // BFS参数（仅小规模用）
-  const bfsMaxN = isSmall ? 80000 : 40000;
-
-  let bestTubes = null;
-  let bestSteps = -1;
-  let bestChaos = -1;
-
-  const maxAttempts = 200;
-  const levelStart = Date.now();
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    // 单关超过8秒就停
-    if (Date.now() - levelStart > 8000) break;
-
-    const rng = createRNG(BASE + level * 9973 + attempt * 37 + capacity * 1009);
-    const tubes = genRandomShuffle(colors, emptyTubes, capacity, rng);
-    if (!isInteresting(tubes, capacity)) continue;
-
-    // 先用限深DFS快速验证有解
-    const solvable = dfsSolvable(tubes, capacity, dfsMaxDepth, dfsMaxNodes);
-    if (!solvable) continue;
-
-    // 小规模用BFS求最短步数
-    let steps;
-    if (isSmall) {
-      steps = bfsSolve(tubes, capacity, bfsMaxN);
-      if (steps < 0) steps = 999;  // DFS说有解但BFS未找到（空间不够），视为很难
-    } else {
-      // 大规模直接用混乱度作为难度指标
-      steps = chaoScore(tubes) + colors;
-    }
-
-    if (level === 1) {
-      // 第1关：最简单
-      if (bestTubes === null || steps < bestSteps) {
-        bestTubes = tubes;
-        bestSteps = steps;
+      const res = solver.solve(tubes, capacity, BFS_OPTIONS);
+      if (res.timeout) {
+        timeouts++;
+        continue;
       }
-    } else {
-      if (steps >= minSteps) {
-        const chaos = chaoScore(tubes);
-        if (steps > bestSteps || (steps === bestSteps && chaos > bestChaos)) {
-          bestTubes = tubes;
-          bestSteps = steps;
-          bestChaos = chaos;
-        }
+      if (!res.solvable) continue; // 无解：换下一个 seed
+      if (res.steps !== targetPar) continue; // 最短步数不符合目标难度：换下一个 seed
+
+      const solution = res.moves.map((mv) => [mv.from, mv.to]);
+      if (solution.length !== res.steps || solution.length !== targetPar) {
+        throw new Error(`第 ${id} 关内部错误：solution 长度与 par 不一致`);
       }
-    }
-  }
-
-  // 降级：取任何有解的
-  if (!bestTubes) {
-    for (let attempt = 1; attempt <= 100; attempt++) {
-      if (Date.now() - levelStart > 12000) break;
-      const rng = createRNG(BASE + level * 7919 + attempt * 53 + capacity * 2003);
-      const tubes = genRandomShuffle(colors, emptyTubes, capacity, rng);
-      if (!isInteresting(tubes, capacity)) continue;
-      const solvable = dfsSolvable(tubes, capacity, dfsMaxDepth, dfsMaxNodes);
-      if (solvable) {
-        bestTubes = tubes;
-        bestSteps = chaoScore(tubes);
-        break;
+      if (!verifySolution(tubes, capacity, solution)) {
+        throw new Error(`第 ${id} 关内部错误：BFS 输出的 solution 未通过模拟校验`);
       }
+
+      chosen = { seed, attempt, tubes, res, solution };
+      break;
     }
+
+    if (!chosen) {
+      throw new Error(
+        `第 ${id} 关在 ${MAX_ATTEMPTS_PER_LEVEL} 次尝试内未找到 par=${targetPar} 的关卡（colors=${colors}, emptyTubes=${emptyTubes}, capacity=${capacity}）`
+      );
+    }
+
+    usedKeys.set(solver.stateKey(chosen.tubes), id);
+    totalTimeouts += timeouts;
+    totalAttempts += chosen.attempt;
+    totalBfsNodes += chosen.res.nodes;
+
+    const level = {
+      id,
+      colors,
+      emptyTubes,
+      capacity,
+      par: chosen.res.steps,
+      tubes: chosen.tubes,
+      solution: chosen.solution,
+    };
+    results.push({ level, label, seed: chosen.seed, attempt: chosen.attempt, nodes: chosen.res.nodes, visited: chosen.res.visited, elapsedMs: chosen.res.elapsedMs });
+
+    console.log(
+      `#${String(id).padStart(2, '0')} [${label}] ${colors}色/${emptyTubes}空/cap${capacity} par=${level.par}  ` +
+        `尝试=${chosen.attempt} 超时=${timeouts} 节点=${chosen.res.nodes} 访问=${chosen.res.visited}  ` +
+        `BFS=${chosen.res.elapsedMs}ms 关耗时=${Date.now() - levelStart}ms`
+    );
   }
 
-  if (bestTubes) {
-    results.push({ level, colors, emptyTubes, capacity, tubes: bestTubes, steps: bestSteps });
-    const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-    console.log(`第${level}关 [${label}] (${colors}色${colors + emptyTubes}杯 容量${capacity}) ✅ 难度指标${bestSteps} (${elapsed}s)`);
-  } else {
-    console.log(`第${level}关 [${label}] ❌ 失败`);
+  return { results, totalTimeouts, totalAttempts, totalBfsNodes, elapsedMs: Date.now() - startedAt };
+}
+
+// -------------------------------------------------------------
+// 输出 js/levels.js
+// -------------------------------------------------------------
+
+function formatTube(tube) {
+  if (tube.length === 0) return '[]';
+  return `[${tube.map((c) => `'${c}'`).join(', ')}]`;
+}
+
+function formatLevel(level) {
+  const lines = [];
+  lines.push('  {');
+  lines.push(`    id: ${level.id},`);
+  lines.push(`    colors: ${level.colors},`);
+  lines.push(`    emptyTubes: ${level.emptyTubes},`);
+  lines.push(`    capacity: ${level.capacity},`);
+  lines.push(`    par: ${level.par},`);
+  lines.push('    tubes: [');
+  for (const tube of level.tubes) {
+    lines.push(`      ${formatTube(tube)},`);
   }
+  lines.push('    ],');
+  lines.push(`    solution: [${level.solution.map((m) => `[${m[0]}, ${m[1]}]`).join(', ')}],`);
+  lines.push('  },');
+  return lines.join('\n');
 }
 
-// ==================== 验证 ====================
-
-console.log('\n===== 最终验证 =====');
-let allOk = true;
-for (const lv of results) {
-  const cc = {};
-  lv.tubes.flat().forEach(c => { cc[c] = (cc[c] || 0) + 1; });
-  if (Object.values(cc).some(n => n !== lv.capacity)) {
-    console.log(`❌ 第${lv.level}关颜色异常（应每色${lv.capacity}个）`);
-    allOk = false;
-  }
-}
-if (allOk) console.log('✅ 全部颜色数量正确');
-
-console.log(`共 ${results.length} 关, 总耗时 ${((Date.now() - startTime) / 1000).toFixed(1)}s`);
-
-if (results.length < 20) {
-  console.log(`\n⚠️ 只生成了 ${results.length} 关！`);
-  process.exit(1);
+function segmentComment(id) {
+  if (id === 1) return '\n  // ==================== 第 1–5 关：教学（2–3 色，容量 4，par 3–8）====================';
+  if (id === 6) return '\n  // ==================== 第 6–10 关：入门（3–4 色，容量 4，par 8–13）====================';
+  if (id === 11) return '\n  // ==================== 第 11–20 关：进阶（4 色，容量 4–5，par 12–20）====================';
+  if (id === 21) return '\n  // ==================== 第 21–30 关：挑战（4–5 色，容量 4–5，par 16–24）====================';
+  if (id === 31) return '\n  // ==================== 第 31–40 关：高手（5 色，容量 4–5，par 18–28）====================';
+  if (id === 41) return '\n  // ==================== 第 41–50 关：大师（5–6 色，容量 4–5，2 空杯，par 22–35）====================';
+  return '';
 }
 
-// ==================== 输出文件 ====================
-
-function formatLevel(lv) {
-  const tubesStr = lv.tubes.map(t => {
-    if (t.length === 0) return '[]';
-    return "['" + t.join("', '") + "']";
-  }).join(', ');
-  return `  {\n    level: ${lv.level}, colors: ${lv.colors}, emptyTubes: ${lv.emptyTubes}, capacity: ${lv.capacity},\n    tubes: [${tubesStr}]\n  }`;
-}
-
-function getSectionComment(level) {
-  if (level === 1)  return '\n  // ==================== 容量4 入门（第1-6关）====================';
-  if (level === 7)  return '\n  // ==================== 容量5 中期（第7-12关）====================';
-  if (level === 13) return '\n  // ==================== 容量6 后期（第13-17关）====================';
-  if (level === 18) return '\n  // ==================== 终极混合（第18-20关）====================';
-  return null;
-}
-
-let output = `// =============================================================
-// 关卡数据模块：20 关可变容量关卡（DFS+BFS 验证有解）
-// capacity 字段控制每杯最大水滴数（4/5/6）
-// 难度递增：颜色数↑ 容量↑ 空杯数↓
+function buildLevelsSource(results) {
+  const header = `// =============================================================
+// 关卡数据模块：50 关（由 tools/generate-levels.js 确定性生成）
+//
+// 数据格式见 doc/architecture.md 第 2 节：
+//   { id, colors, emptyTubes, capacity, par, tubes, solution }
+//   - tubes 索引 0 = 杯底，末尾 = 杯顶；空杯为 []
+//   - par 为 js/solver.js BFS 求得的真实最短步数
+//   - solution 为一条长度等于 par 的最短解，元素为 [from, to]
+//
+// 生成规则：固定 seed（BASE_SEED=20260418）+ 随机洗牌初态 + BFS 真实最短解校验；
+// 只有可解、初态未通关、最短步数等于目标 par 且与前面关卡不重复的候选才会采用。
+// 请勿手工修改本文件；调整难度请修改 tools/generate-levels.js 后运行
+//   npm run generate && npm run validate
 // =============================================================
 
 const LEVELS = [`;
 
-for (const lv of results) {
-  const comment = getSectionComment(lv.level);
-  if (comment) output += comment;
-  output += '\n' + formatLevel(lv) + ',';
+  let body = '';
+  for (const item of results) {
+    const comment = segmentComment(item.level.id);
+    if (comment) body += comment;
+    body += '\n' + formatLevel(item.level);
+  }
+
+  return `${header}${body}\n];\n\nmodule.exports = LEVELS;\n`;
 }
 
-output += `\n];
+// -------------------------------------------------------------
+// 入口
+// -------------------------------------------------------------
 
-module.exports = LEVELS;
-`;
+function main() {
+  const { results, totalTimeouts, totalAttempts, totalBfsNodes, elapsedMs } = generateAll();
 
-const outputPath = path.join(__dirname, '..', 'js', 'levels.js');
-fs.writeFileSync(outputPath, output, 'utf-8');
-console.log(`\n✅ 已写入 ${outputPath}`);
+  if (results.length !== 50) {
+    throw new Error(`生成关卡数应为 50，实际 ${results.length}`);
+  }
+
+  const outPath = path.join(__dirname, '..', 'js', 'levels.js');
+  fs.writeFileSync(outPath, buildLevelsSource(results), 'utf8');
+
+  const pars = results.map((r) => r.level.par);
+  console.log('\n===== 生成完成 =====');
+  console.log(`关卡数: ${results.length}`);
+  console.log(`par 范围: ${Math.min(...pars)} – ${Math.max(...pars)}`);
+  console.log(`总尝试次数: ${totalAttempts}，BFS 超时重试: ${totalTimeouts}`);
+  console.log(`BFS 展开节点合计: ${totalBfsNodes}`);
+  console.log(`总耗时: ${(elapsedMs / 1000).toFixed(1)}s`);
+  console.log(`已写入: ${outPath}`);
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  BASE_SEED,
+  LEVEL_PLAN,
+  BFS_OPTIONS,
+  mulberry32,
+  seedFor,
+  randomLevelTubes,
+  generateAll,
+};

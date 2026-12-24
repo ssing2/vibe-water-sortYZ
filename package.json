@@ -1,0 +1,17 @@
+{
+  "name": "water-sort-master",
+  "version": "1.0.0",
+  "private": true,
+  "description": "倒水瓶挑战大师 — 微信小游戏原生 Canvas 2D 益智游戏",
+  "main": "game.js",
+  "scripts": {
+    "test": "node --test",
+    "validate": "node tools/validate-levels.js",
+    "generate": "node tools/generate-levels.js",
+    "check": "node tools/static-check.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

@@ -27,7 +27,7 @@ class WaterSortGame {
     this.tubes = [];
     this.capacity = 4;  // 当前关卡杯子容量（每杯最多几滴水）
     this.selectedTube = -1;
-    if (!savedRun) this.moves = 0;
+    this.moves = 0;
     this.gameWon = false;
     this.history = [];
 

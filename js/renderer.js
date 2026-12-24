@@ -585,6 +585,36 @@ class Renderer {
     // —— 彩色粒子飞舞 ——
     this._updateAndDrawWinParticles(cw, ch);
 
+    // —— 结算卡片：统一承载星星、成绩与操作 ——
+    const panelW = Math.min(320, cw - 36);
+    const panelH = 318;
+    const panelX = (cw - panelW) / 2;
+    const panelY = ch / 2 - 158 + offsetY;
+    ctx.save();
+    ctx.shadowColor = 'rgba(31,91,72,0.20)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    this.drawRoundRect(panelX, panelY, panelW, panelH, 28);
+    const panelGrad = ctx.createLinearGradient(panelX, panelY, panelX, panelY + panelH);
+    panelGrad.addColorStop(0, 'rgba(255,255,255,0.97)');
+    panelGrad.addColorStop(1, 'rgba(235,250,243,0.96)');
+    ctx.fillStyle = panelGrad;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // 顶部小标签
+    ctx.save();
+    ctx.fillStyle = '#75B9A0';
+    ctx.font = 'bold 11px -apple-system, PingFang SC, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('CHALLENGE COMPLETED', cw / 2, panelY + 24);
+    ctx.restore();
+
     // —— 三颗星（左小右小中大）——
     const starCY = ch / 2 - 90 + offsetY;
     const bounce = Math.sin(now / 600) * 4;

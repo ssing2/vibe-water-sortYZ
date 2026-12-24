@@ -20,8 +20,8 @@ const DESIGN = {
   borderTubeHighlight: 'rgba(255,255,255,1)',
 
   // —— 杯子尺寸 @1x 逻辑像素 ——
-  tubeWidth: 58,
-  tubeHeight: 184,
+  tubeWidth: 66,
+  tubeHeight: 204,
   waterUnit: 44,
   tubeGap: 18,
   tubeWall: 3,
